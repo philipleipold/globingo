@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import cors from "cors";
 import express from "express";
 import { Server } from "socket.io";
+import { sql } from "./db/index.js";
 
 const port = Number(process.env.PORT ?? 4000);
 const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
@@ -10,8 +11,13 @@ const app = express();
 app.use(cors({ origin: frontendUrl }));
 app.use(express.json());
 
-app.get("/health", (_req, res) => {
-  res.json({ ok: true });
+app.get("/health", async (_req, res) => {
+  try {
+    await sql`select 1`;
+    res.json({ ok: true, db: "up" });
+  } catch {
+    res.status(503).json({ ok: false, db: "down" });
+  }
 });
 
 const httpServer = createServer(app);
