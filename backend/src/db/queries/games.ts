@@ -18,3 +18,11 @@ export async function setGameHost(
     .set({ hostPlayerId: playerId })
     .where(eq(games.id, gameId));
 }
+
+export async function findGameById(db: Executor, gameId: string) {
+  const [game] = await db
+    .select({ id: games.id, status: games.status })
+    .from(games)
+    .where(eq(games.id, gameId));
+  return game;
+}

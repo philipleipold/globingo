@@ -1,3 +1,4 @@
+import { asc, eq } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { bingoItems } from "../schema.js";
 
@@ -10,4 +11,16 @@ export async function insertBingoItems(
   await db
     .insert(bingoItems)
     .values(texts.map((text, index) => ({ gameId, text, position: index + 1 })));
+}
+
+export async function findBingoItemsByGame(db: Executor, gameId: string) {
+  return db
+    .select({
+      id: bingoItems.id,
+      text: bingoItems.text,
+      position: bingoItems.position,
+    })
+    .from(bingoItems)
+    .where(eq(bingoItems.gameId, gameId))
+    .orderBy(asc(bingoItems.position));
 }
