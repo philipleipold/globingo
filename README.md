@@ -46,7 +46,7 @@ cd backend && pnpm db:migrate && cd ..
 
 - The root `.env` holds tokens for tooling (GitHub, Plane).
 - `backend/.env` holds the backend config (`PORT`, `FRONTEND_URL`, `DATABASE_URL`). The backend does not start without it.
-- `frontend/.env.local` holds `NEXT_PUBLIC_API_URL`, the backend URL (defaults to `http://localhost:4000`). `NEXT_PUBLIC_` values end up in the browser bundle, so never put secrets there.
+- `frontend/.env.local` holds `NEXT_PUBLIC_API_URL`, the backend URL (defaults to `http://localhost:4000`), and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, a Maps JavaScript API key. `NEXT_PUBLIC_` values end up in the browser bundle, so never put secrets there. The Maps key is public by design; restrict it to the Maps JavaScript API and your website referrers in Google Cloud.
 
 Both are git-ignored — never commit them.
 
