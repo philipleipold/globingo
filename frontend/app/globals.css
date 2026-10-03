@@ -63,7 +63,33 @@
   --font-display: var(--font-bricolage-grotesque);
 }
 
-body {
-  background: var(--gb-bg);
-  color: var(--gb-text);
+@layer base {
+  /* Native controls and scrollbars follow the light/dark palette. */
+  :root {
+    color-scheme: light dark;
+  }
+
+  /* A plain `border` class uses the border token instead of currentColor. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
