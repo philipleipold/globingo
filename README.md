@@ -14,6 +14,7 @@ A multiplayer web game based on Google Street View. Players get five bingo items
 geobingo/
 ├── frontend/   # Next.js app
 ├── backend/    # Express + Socket.IO server
+├── docker-compose.yml  # PostgreSQL for local development
 ├── AGENTS.md   # Project conventions and agent instructions
 └── README.md
 ```
@@ -24,7 +25,7 @@ Frontend and backend are independent apps, each with its own `package.json`.
 
 - Node.js 22 or newer
 - pnpm (`curl -fsSL https://get.pnpm.io/install.sh | sh -`)
-- Docker and Docker Compose (for PostgreSQL, once the database is set up)
+- Docker and Docker Compose (for PostgreSQL)
 
 ## Local setup
 
@@ -35,10 +36,17 @@ cd geobingo
 cd frontend && pnpm install && cd ..
 cd backend && pnpm install && cd ..
 
-cp .env.example .env   # then fill in the values
+cp .env.example .env                  # then fill in the values
+cp backend/.env.example backend/.env  # works as-is with docker compose
+
+docker compose up -d                  # start PostgreSQL
+cd backend && pnpm db:migrate && cd ..
 ```
 
-The root `.env` holds tokens for tooling (GitHub, Plane). It is git-ignored — never commit it.
+- The root `.env` holds tokens for tooling (GitHub, Plane).
+- `backend/.env` holds the backend config (`PORT`, `FRONTEND_URL`, `DATABASE_URL`). The backend does not start without it.
+
+Both are git-ignored — never commit them.
 
 ## Running locally
 
@@ -57,6 +65,24 @@ pnpm dev
 cd backend
 pnpm dev
 ```
+
+## Database
+
+PostgreSQL runs in Docker on `localhost:5432` (user, password and database: `geobingo`).
+
+```bash
+docker compose up -d     # start
+docker compose stop      # stop, keeps data
+docker compose down -v   # remove container and data
+```
+
+The schema is defined with Drizzle in `backend/src/db/schema.ts`. To change it:
+
+1. Edit `schema.ts`.
+2. `pnpm db:generate` — writes a SQL migration to `backend/drizzle/`.
+3. `pnpm db:migrate` — applies pending migrations to the database.
+
+Run both inside `backend/`. Commit the generated migration files together with the schema change.
 
 ## Contributing
 
