@@ -1,0 +1,2 @@
+ALTER TABLE "games" ADD COLUMN "host_player_id" uuid;--> statement-breakpoint
+ALTER TABLE "games" ADD CONSTRAINT "games_host_player_id_players_id_fk" FOREIGN KEY ("host_player_id") REFERENCES "public"."players"("id") ON DELETE no action ON UPDATE no action;
