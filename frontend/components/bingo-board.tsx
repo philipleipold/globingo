@@ -1,36 +1,77 @@
+"use client";
+
+import { useState } from "react";
 import { Wordmark } from "@/components/wordmark";
 import type { BingoItem } from "@/types/games";
 
+// Sidebar on desktop, bottom sheet with a collapsible list on mobile.
 export function BingoBoard({ items }: { items: BingoItem[] }) {
   // Findings arrive with PLGEO-45; until then every item is open.
   const found = 0;
+  const [expanded, setExpanded] = useState(false);
+
+  const progress = (
+    <div aria-hidden="true" className="flex w-full gap-1.5">
+      {items.map((item, index) => (
+        <span
+          key={item.id}
+          className={`h-2 flex-1 rounded-full ${index < found ? "bg-primary" : "bg-border"}`}
+        />
+      ))}
+    </div>
+  );
+  const count = (
+    <span className="text-sm font-bold max-md:text-[15px]">
+      <span className="text-xl">{found}</span> / {items.length} found
+    </span>
+  );
 
   return (
     <aside
       aria-label="Bingo board"
-      className="flex h-full w-[360px] shrink-0 flex-col overflow-y-auto border-l bg-surface"
+      className="flex max-h-[60dvh] shrink-0 flex-col overflow-y-auto rounded-t-3xl border-t bg-surface md:h-full md:max-h-none md:w-[360px] md:rounded-none md:border-t-0 md:border-l"
     >
-      <div className="flex flex-col gap-6 px-6 pt-6 pb-5">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        className="flex flex-col gap-2.5 px-5 pt-4 pb-3 text-left md:hidden"
+      >
+        <span className="flex w-full items-center justify-between">
+          {count}
+          <span className="flex items-center gap-1 text-sm font-semibold text-muted">
+            {expanded ? "Hide list" : "Show list"}
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={expanded ? "rotate-180" : ""}
+            >
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </span>
+        </span>
+        {progress}
+      </button>
+
+      <div className="flex flex-col gap-6 px-6 pt-6 pb-5 max-md:hidden">
         <Wordmark className="text-2xl leading-7 tracking-[-0.02em]" />
         <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between">
             <span className="text-sm font-semibold text-muted">Your bingo</span>
-            <span className="text-sm font-bold">
-              <span className="text-xl">{found}</span> / {items.length} found
-            </span>
+            {count}
           </div>
-          <div aria-hidden="true" className="flex gap-1.5">
-            {items.map((item, index) => (
-              <div
-                key={item.id}
-                className={`h-2 flex-1 rounded-full ${index < found ? "bg-primary" : "bg-border"}`}
-              />
-            ))}
-          </div>
+          {progress}
         </div>
       </div>
 
-      <ol className="flex flex-col gap-2 px-4 pb-4">
+      <ol className={`flex-col gap-2 px-4 pb-4 md:flex ${expanded ? "flex" : "hidden"}`}>
         {items.map((item) => (
           <li
             key={item.id}
