@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { BingoBoard } from "@/components/bingo-board";
+import { GameMap } from "@/components/game-map";
 import { ApiError, getGame } from "@/lib/api";
 
 export default async function GamePage(props: PageProps<"/games/[gameId]">) {
@@ -8,8 +9,9 @@ export default async function GamePage(props: PageProps<"/games/[gameId]">) {
 
   return (
     <div className="flex h-dvh">
-      {/* Map and Street View fill this area from PLGEO-35 on. */}
-      <main className="flex-1 bg-map" />
+      <main className="flex-1 bg-map">
+        <GameMap />
+      </main>
       <BingoBoard items={game.items} />
     </div>
   );
