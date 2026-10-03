@@ -225,8 +225,6 @@ Suggested fields:
 id
 playerId
 bingoItemId
-latitude
-longitude
 panoramaId
 heading
 pitch
@@ -249,19 +247,18 @@ Google Street View is the game world.
 
 Street View integration belongs in the frontend.
 
-When submitting a finding, capture the relevant Street View state, including at least:
+When submitting a finding, capture the panorama ID and the camera state:
 
-latitude
-longitude
 panoramaId
 heading
 pitch
+zoom
 
-Capture additional camera state such as zoom when necessary to reconstruct the view accurately.
+During review, the view is rebuilt from these values in a Street View panorama with navigation disabled.
 
-Do not store Street View imagery itself.
+The Google Maps Platform terms allow caching panorama IDs, but not coordinates or imagery from the Maps JavaScript API. Do not store latitude, longitude, or Street View imagery. Read the position from the panorama at runtime when needed.
 
-Before implementing persistent storage of Google Maps or Street View identifiers/data, verify that the intended storage and reuse complies with the current Google Maps Platform terms.
+Before implementing persistent storage of other Google Maps or Street View data, verify that the intended storage and reuse complies with the current Google Maps Platform terms.
 
 ⸻
 
@@ -306,7 +303,7 @@ Validate:
 * Game codes
 * Player names
 * UUIDs/IDs
-* Coordinates
+* Panorama IDs and camera values
 * Bingo item references
 * Game state transitions
 

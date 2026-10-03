@@ -4,9 +4,11 @@ import {
   check,
   pgEnum,
   pgTable,
+  real,
   smallint,
   timestamp,
   unique,
+  text,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -49,4 +51,25 @@ export const bingoItems = pgTable(
     unique().on(table.gameId, table.position),
     check("bingo_items_position_positive", sql`${table.position} >= 1`),
   ],
+);
+
+// Only the panorama ID and the player's camera are stored: the Google Maps terms
+// allow caching pano IDs, but not coordinates or imagery from the JavaScript API.
+export const findings = pgTable(
+  "findings",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    playerId: uuid()
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    bingoItemId: uuid()
+      .notNull()
+      .references(() => bingoItems.id, { onDelete: "cascade" }),
+    panoId: text().notNull(),
+    heading: real().notNull(),
+    pitch: real().notNull(),
+    zoom: real().notNull(),
+    submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.playerId, table.bingoItemId)],
 );

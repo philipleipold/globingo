@@ -15,6 +15,13 @@
       "when": 1791022874372,
       "tag": "0001_add_game_host",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791035602962,
+      "tag": "0002_add_findings",
+      "breakpoints": true
     }
   ]
 }
