@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { bingoItems } from "../schema.js";
 
@@ -23,4 +23,16 @@ export async function findBingoItemsByGame(db: Executor, gameId: string) {
     .from(bingoItems)
     .where(eq(bingoItems.gameId, gameId))
     .orderBy(asc(bingoItems.position));
+}
+
+export async function isBingoItemInGame(
+  db: Executor,
+  gameId: string,
+  bingoItemId: string,
+): Promise<boolean> {
+  const [item] = await db
+    .select({ id: bingoItems.id })
+    .from(bingoItems)
+    .where(and(eq(bingoItems.id, bingoItemId), eq(bingoItems.gameId, gameId)));
+  return item !== undefined;
 }
