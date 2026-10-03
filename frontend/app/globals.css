@@ -41,7 +41,7 @@
   }
 }
 
-/* Tailwind utilities, e.g. bg-primary, text-muted, border-border, shadow-panel. */
+/* Tailwind utilities, e.g. bg-primary, text-muted, shadow-panel, font-display. */
 @theme inline {
   --color-primary: var(--gb-primary);
   --color-primary-hover: var(--gb-primary-hover);
@@ -59,12 +59,11 @@
   --color-map: var(--gb-map);
   --color-street: var(--gb-street);
   --shadow-panel: var(--gb-shadow);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-bricolage-grotesque);
 }
 
 body {
   background: var(--gb-bg);
   color: var(--gb-text);
-  font-family: Arial, Helvetica, sans-serif;
 }
