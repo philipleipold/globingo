@@ -1,0 +1,50 @@
+import type { CreateGameResult, Game } from "@/types/games";
+
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+// Error response from the backend: { error: { code, message } }.
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${apiUrl}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(
+      res.status,
+      body?.error?.code ?? "UNKNOWN_ERROR",
+      body?.error?.message ?? res.statusText,
+    );
+  }
+
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export function createGame(items: string[]): Promise<CreateGameResult> {
+  return request("/api/games", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
+}
+
+export function getGame(gameId: string): Promise<Game> {
+  return request(`/api/games/${gameId}`);
+}
+
+export function startGame(gameId: string, playerId: string): Promise<void> {
+  return request(`/api/games/${gameId}/start`, {
+    method: "POST",
+    body: JSON.stringify({ playerId }),
+  });
+}

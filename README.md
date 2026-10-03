@@ -38,6 +38,7 @@ cd backend && pnpm install && cd ..
 
 cp .env.example .env                  # then fill in the values
 cp backend/.env.example backend/.env  # works as-is with docker compose
+cp frontend/.env.example frontend/.env.local
 
 docker compose up -d                  # start PostgreSQL
 cd backend && pnpm db:migrate && cd ..
@@ -45,6 +46,7 @@ cd backend && pnpm db:migrate && cd ..
 
 - The root `.env` holds tokens for tooling (GitHub, Plane).
 - `backend/.env` holds the backend config (`PORT`, `FRONTEND_URL`, `DATABASE_URL`). The backend does not start without it.
+- `frontend/.env.local` holds `NEXT_PUBLIC_API_URL`, the backend URL (defaults to `http://localhost:4000`). `NEXT_PUBLIC_` values end up in the browser bundle, so never put secrets there.
 
 Both are git-ignored — never commit them.
 
