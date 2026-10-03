@@ -8,4 +8,4 @@ if (!databaseUrl) {
 }
 
 export const sql = postgres(databaseUrl);
-export const db = drizzle(sql, { schema });
+export const db = drizzle(sql, { schema, casing: "snake_case" });
