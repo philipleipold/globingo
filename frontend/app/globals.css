@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
+/* Design tokens from the Claude Design artifact (board Main). Swap the palette here. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --gb-primary: #4c35e8;
+  --gb-primary-hover: #3b25cf;
+  --gb-on-primary: #ffffff;
+  --gb-primary-soft: #ece9ff;
+  --gb-secondary: #e3f45a;
+  --gb-on-secondary: #1b1a10;
+  --gb-bg: #f4f4f7;
+  --gb-surface: #ffffff;
+  --gb-surface-muted: #eeeef3;
+  --gb-border: #dadae3;
+  --gb-text: #17161f;
+  --gb-text-muted: #5c5a6b;
+  --gb-glass: rgb(255 255 255 / 0.88);
+  --gb-map: #cfd0da;
+  --gb-street: #8e8e9c;
+  --gb-shadow: 0 8px 24px rgb(23 22 31 / 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --gb-primary: #8f80ff;
+    --gb-primary-hover: #a396ff;
+    --gb-on-primary: #120c33;
+    --gb-primary-soft: #2a2550;
+    --gb-secondary: #ddf06a;
+    --gb-on-secondary: #17170d;
+    --gb-bg: #0e0e14;
+    --gb-surface: #18171f;
+    --gb-surface-muted: #23222c;
+    --gb-border: #34333f;
+    --gb-text: #f1f0f6;
+    --gb-text-muted: #a6a4b5;
+    --gb-glass: rgb(24 23 31 / 0.86);
+    --gb-map: #2b2c36;
+    --gb-street: #4a4a56;
+    --gb-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   }
 }
 
+/* Tailwind utilities, e.g. bg-primary, text-muted, border-border, shadow-panel. */
+@theme inline {
+  --color-primary: var(--gb-primary);
+  --color-primary-hover: var(--gb-primary-hover);
+  --color-on-primary: var(--gb-on-primary);
+  --color-primary-soft: var(--gb-primary-soft);
+  --color-secondary: var(--gb-secondary);
+  --color-on-secondary: var(--gb-on-secondary);
+  --color-background: var(--gb-bg);
+  --color-surface: var(--gb-surface);
+  --color-surface-muted: var(--gb-surface-muted);
+  --color-border: var(--gb-border);
+  --color-foreground: var(--gb-text);
+  --color-muted: var(--gb-text-muted);
+  --color-glass: var(--gb-glass);
+  --color-map: var(--gb-map);
+  --color-street: var(--gb-street);
+  --shadow-panel: var(--gb-shadow);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--gb-bg);
+  color: var(--gb-text);
   font-family: Arial, Helvetica, sans-serif;
 }
