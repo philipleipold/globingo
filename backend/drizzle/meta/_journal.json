@@ -8,6 +8,13 @@
       "when": 1791022340226,
       "tag": "0000_create_games",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791022874372,
+      "tag": "0001_add_game_host",
+      "breakpoints": true
     }
   ]
 }

@@ -9,3 +9,8 @@ if (!databaseUrl) {
 
 export const sql = postgres(databaseUrl);
 export const db = drizzle(sql, { schema, casing: "snake_case" });
+
+// Query functions take this so they work with and without a transaction.
+export type Executor =
+  | typeof db
+  | Parameters<Parameters<typeof db.transaction>[0]>[0];
