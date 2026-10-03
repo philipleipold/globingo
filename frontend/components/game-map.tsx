@@ -6,6 +6,7 @@ import { loadGoogleMaps } from "@/lib/google-maps";
 
 export function GameMap() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const panoramaRef = useRef<google.maps.StreetViewPanorama | null>(null);
   const [failed, setFailed] = useState(false);
   const [inStreetView, setInStreetView] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export function GameMap() {
 
       // The map's built-in panorama covers the map while it is visible.
       const panorama = map.getStreetView();
+      panoramaRef.current = panorama;
       panorama.setOptions({
         disableDefaultUI: true,
         linksControl: true,
@@ -89,8 +91,21 @@ export function GameMap() {
 
   return (
     <div className="relative h-full">
-      <div ref={containerRef} className="h-full" />
-      {!inStreetView && (
+      {/* isolate keeps Google's z-indexes below our overlays. */}
+      <div ref={containerRef} className="isolate h-full" />
+      {inStreetView ? (
+        // Hiding the panorama reveals the map, still at its previous position and zoom.
+        <button
+          type="button"
+          onClick={() => panoramaRef.current?.setVisible(false)}
+          className="absolute top-6 left-6 flex h-12 items-center gap-2 rounded-full border bg-glass pr-5 pl-3.5 text-[15px] font-semibold shadow-panel backdrop-blur-md"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          Back to map
+        </button>
+      ) : (
         <div className="absolute top-6 left-6 flex max-w-[340px] flex-col gap-1 rounded-3xl border bg-glass px-5 py-4 shadow-panel backdrop-blur-md">
           <h2 className="text-xl leading-7 font-bold">Where to?</h2>
           <p className="text-[15px] leading-[22px] text-muted">
