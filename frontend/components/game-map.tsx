@@ -98,7 +98,7 @@ export function GameMap() {
         <button
           type="button"
           onClick={() => panoramaRef.current?.setVisible(false)}
-          className="absolute top-6 left-6 flex h-12 items-center gap-2 rounded-full border bg-glass pr-5 pl-3.5 text-[15px] font-semibold shadow-panel backdrop-blur-md"
+          className="absolute top-4 left-4 flex h-12 items-center gap-2 rounded-full border bg-glass pr-5 pl-3.5 text-[15px] font-semibold shadow-panel backdrop-blur-md md:top-6 md:left-6"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -106,10 +106,11 @@ export function GameMap() {
           Back to map
         </button>
       ) : (
-        <div className="absolute top-6 left-6 flex max-w-[340px] flex-col gap-1 rounded-3xl border bg-glass px-5 py-4 shadow-panel backdrop-blur-md">
-          <h2 className="text-xl leading-7 font-bold">Where to?</h2>
-          <p className="text-[15px] leading-[22px] text-muted">
-            Click anywhere on the map, then drop into Street View.
+        <div className="absolute inset-x-4 top-4 flex flex-col gap-1 rounded-3xl border bg-glass px-4 py-3 shadow-panel backdrop-blur-md md:inset-x-auto md:top-6 md:left-6 md:max-w-[340px] md:px-5 md:py-4">
+          <h2 className="text-[17px] leading-6 font-bold md:text-xl md:leading-7">Where to?</h2>
+          <p className="text-sm text-muted md:text-[15px] md:leading-[22px]">
+            <span className="md:hidden">Tap anywhere on the map, then drop in.</span>
+            <span className="max-md:hidden">Click anywhere on the map, then drop into Street View.</span>
           </p>
         </div>
       )}

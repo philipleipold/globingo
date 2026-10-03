@@ -8,8 +8,8 @@ export default async function GamePage(props: PageProps<"/games/[gameId]">) {
   const game = await loadGame(gameId);
 
   return (
-    <div className="flex h-dvh">
-      <main className="flex-1 bg-map">
+    <div className="flex h-dvh flex-col bg-map md:flex-row">
+      <main className="min-h-0 flex-1">
         <GameMap />
       </main>
       <BingoBoard items={game.items} />
