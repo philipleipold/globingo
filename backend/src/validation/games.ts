@@ -13,3 +13,5 @@ export const createGameBody = z.object({
 });
 
 export const gameParams = z.object({ gameId: z.uuid() });
+
+export const startGameBody = z.object({ playerId: z.uuid() });

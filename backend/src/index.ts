@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { Server } from "socket.io";
 import { sql } from "./db/index.js";
+import { errorHandler } from "./middleware/error-handler.js";
 import { gamesRouter } from "./routes/games.js";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -22,6 +23,7 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/games", gamesRouter);
+app.use(errorHandler);
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, { cors: { origin: frontendUrl } });

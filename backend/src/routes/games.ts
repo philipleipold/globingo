@@ -1,32 +1,26 @@
 import { Router } from "express";
-import { z } from "zod";
-import { createGame, getGame } from "../services/game-service.js";
-import { createGameBody, gameParams } from "../validation/games.js";
+import { createGame, getGame, startGame } from "../services/game-service.js";
+import {
+  createGameBody,
+  gameParams,
+  startGameBody,
+} from "../validation/games.js";
 
 export const gamesRouter = Router();
 
 gamesRouter.post("/", async (req, res) => {
-  const body = createGameBody.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({
-      error: { code: "INVALID_ITEMS", message: z.prettifyError(body.error) },
-    });
-    return;
-  }
-
-  const game = await createGame(body.data.items);
-  res.status(201).json(game);
+  const { items } = createGameBody.parse(req.body);
+  res.status(201).json(await createGame(items));
 });
 
 gamesRouter.get("/:gameId", async (req, res) => {
-  const params = gameParams.safeParse(req.params);
-  const game = params.success ? await getGame(params.data.gameId) : null;
-  if (!game) {
-    res.status(404).json({
-      error: { code: "GAME_NOT_FOUND", message: "Game not found." },
-    });
-    return;
-  }
+  const { gameId } = gameParams.parse(req.params);
+  res.json(await getGame(gameId));
+});
 
-  res.json(game);
+gamesRouter.post("/:gameId/start", async (req, res) => {
+  const { gameId } = gameParams.parse(req.params);
+  const { playerId } = startGameBody.parse(req.body);
+  await startGame(gameId, playerId);
+  res.status(204).end();
 });
