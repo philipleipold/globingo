@@ -6,6 +6,8 @@ export type ServerToClientEvents = {
   // A player opened their first or closed their last connection to the game.
   "player:connected": (playerId: string) => void;
   "player:disconnected": (playerId: string) => void;
+  // The host stayed away too long: this player is the host now.
+  "host:changed": (playerId: string) => void;
   // The host started: everyone moves from the lobby into the game.
   "game:started": () => void;
   // The round ended (last item found or time up): everyone moves to the review.

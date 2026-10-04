@@ -5,7 +5,7 @@ import type { Player, ServerToClientEvents } from "@/types/games";
 
 type PlayerEvents = Pick<
   ServerToClientEvents,
-  "player:joined" | "player:connected" | "player:disconnected"
+  "player:joined" | "player:connected" | "player:disconnected" | "host:changed"
 >;
 
 // Keeps the player list current; pass the events on to useGameEvents
@@ -28,6 +28,8 @@ export function usePlayers(
         setPlayers((list) => (list.some((p) => p.id === player.id) ? list : [...list, player])),
       "player:connected": (playerId) => setConnected(playerId, true),
       "player:disconnected": (playerId) => setConnected(playerId, false),
+      "host:changed": (playerId) =>
+        setPlayers((list) => list.map((player) => ({ ...player, isHost: player.id === playerId }))),
     },
     setPlayers,
   ];
