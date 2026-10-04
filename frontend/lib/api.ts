@@ -37,15 +37,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-// name is the host's name; roundMinutes is null for a round without a time limit.
-export function createGame(
-  name: string,
-  items: string[],
-  roundMinutes: number | null,
-): Promise<CreateGameResult> {
+// name is the host's name; the round is set up in the lobby.
+export function createGame(name: string): Promise<CreateGameResult> {
   return request("/api/games", {
     method: "POST",
-    body: JSON.stringify({ name, items, roundMinutes }),
+    body: JSON.stringify({ name }),
   });
 }
 
@@ -58,10 +54,17 @@ function playerHeaders(playerToken: string): HeadersInit {
   return { "X-Player-Token": playerToken };
 }
 
-export function startGame(gameId: string, playerToken: string): Promise<void> {
+// roundMinutes is null for a round without a time limit.
+export function startGame(
+  gameId: string,
+  playerToken: string,
+  items: string[],
+  roundMinutes: number | null,
+): Promise<void> {
   return request(`/api/games/${gameId}/start`, {
     method: "POST",
     headers: playerHeaders(playerToken),
+    body: JSON.stringify({ items, roundMinutes }),
   });
 }
 

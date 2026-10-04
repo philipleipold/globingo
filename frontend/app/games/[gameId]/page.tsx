@@ -1,17 +1,23 @@
 import { notFound } from "next/navigation";
 import { GameScreen } from "@/components/game-screen";
+import { Lobby } from "@/components/lobby";
 import { ApiError, getGame } from "@/lib/api";
 
 export default async function GamePage(props: PageProps<"/games/[gameId]">) {
   const { gameId } = await props.params;
   const game = await loadGame(gameId);
 
-  return <GameScreen
+  if (game.status === "LOBBY") {
+    return <Lobby gameId={game.id} code={game.code} players={game.players} />;
+  }
+  return (
+    <GameScreen
       gameId={game.id}
       status={game.status}
       remainingMs={game.remainingMs}
       items={game.items}
-    />;
+    />
+  );
 }
 
 async function loadGame(gameId: string) {

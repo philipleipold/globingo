@@ -8,6 +8,7 @@ import {
   findGameById,
   findGameIdByCode,
   insertGame,
+  lockGame,
   setGameHost,
   setGameInReview,
   setGameStarted,
@@ -23,16 +24,12 @@ import type {
 } from "../types/games.js";
 
 // The game starts in LOBBY; the creating player becomes the host.
-export async function createGame(
-  name: string,
-  items: string[],
-  roundMinutes: number | null,
-): Promise<CreateGameResult> {
+// Items and timer follow with the start.
+export async function createGame(name: string): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
-    const gameId = await insertGameWithNewCode(tx, roundMinutes);
+    const gameId = await insertGameWithNewCode(tx);
     const player = await insertPlayer(tx, gameId, name);
     await setGameHost(tx, gameId, player.id);
-    await insertBingoItems(tx, gameId, items);
     return { gameId, playerId: player.id, playerToken: player.token };
   });
 }
@@ -64,13 +61,10 @@ export async function getGameIdByCode(code: string): Promise<string> {
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 // The unique constraint decides; a taken code just gets a new draw.
-async function insertGameWithNewCode(
-  executor: Executor,
-  roundMinutes: number | null,
-): Promise<string> {
+async function insertGameWithNewCode(executor: Executor): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
-    const gameId = await insertGame(executor, code, roundMinutes);
+    const gameId = await insertGame(executor, code);
     if (gameId) return gameId;
   }
   throw new Error("Could not find a free game code.");
@@ -108,18 +102,26 @@ export async function endRoundIfExpired(
   return "REVIEW";
 }
 
-// ponytail: read-check-update without a lock; two concurrent starts both set PLAYING, which is harmless.
-export async function startGame(gameId: string, playerToken: string): Promise<void> {
-  const game = await findGameById(db, gameId);
-  if (!game) throw gameNotFound();
+// The lock makes a second start wait and then fail, so items are written only once.
+export async function startGame(
+  gameId: string,
+  playerToken: string,
+  items: string[],
+  roundMinutes: number | null,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const game = await lockGame(tx, gameId);
+    if (!game) throw gameNotFound();
 
-  const playerId = await requirePlayer(db, gameId, playerToken);
-  if (game.hostPlayerId !== playerId) {
-    throw new AppError(403, "NOT_HOST", "Only the host can start the game.");
-  }
-  if (game.status !== "LOBBY") {
-    throw new AppError(409, "GAME_NOT_IN_LOBBY", "The game has already started.");
-  }
+    const playerId = await requirePlayer(tx, gameId, playerToken);
+    if (game.hostPlayerId !== playerId) {
+      throw new AppError(403, "NOT_HOST", "Only the host can start the game.");
+    }
+    if (game.status !== "LOBBY") {
+      throw new AppError(409, "GAME_NOT_IN_LOBBY", "The game has already started.");
+    }
 
-  await setGameStarted(db, gameId);
+    await insertBingoItems(tx, gameId, items);
+    await setGameStarted(tx, gameId, roundMinutes);
+  });
 }

@@ -4,6 +4,10 @@ import { playerName } from "./players.js";
 export const createGameBody = z.object({
   // The host's name.
   name: playerName,
+});
+
+// The host sets up the round in the lobby and sends it along with the start.
+export const startGameBody = z.object({
   items: z
     .array(z.string().trim().min(1).max(60))
     .min(1)
