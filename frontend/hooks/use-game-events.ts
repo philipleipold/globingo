@@ -18,15 +18,20 @@ export function useGameEvents(gameId: string, handlers: Handlers): void {
     const socket = getSocket();
     // Also fires after a reconnect, when the server has forgotten the room.
     const join = () => socket.emit("game:join", gameId);
-    const onJoined: ServerToClientEvents["player:joined"] = (player) =>
-      handlersRef.current["player:joined"]?.(player);
+    // One listener for every event, so new events need no extra wiring here.
+    const dispatch = (event: string, ...args: unknown[]) => {
+      const handler = handlersRef.current[event as keyof Handlers] as
+        | ((...args: unknown[]) => void)
+        | undefined;
+      handler?.(...args);
+    };
 
     if (socket.connected) join();
     socket.on("connect", join);
-    socket.on("player:joined", onJoined);
+    socket.onAny(dispatch);
     return () => {
       socket.off("connect", join);
-      socket.off("player:joined", onJoined);
+      socket.offAny(dispatch);
     };
   }, [gameId]);
 }

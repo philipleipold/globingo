@@ -11,6 +11,7 @@ import {
 } from "../db/queries/games.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { Finding, FindingInput } from "../types/findings.js";
+import { emitToGame } from "../sockets/index.js";
 import { isRoundExpired } from "./game-service.js";
 import { requirePlayer } from "./player-service.js";
 
@@ -20,7 +21,7 @@ export async function submitFinding(
   playerToken: string,
   input: FindingInput,
 ): Promise<Finding> {
-  return db.transaction(async (tx) => {
+  const { finding, roundEnded } = await db.transaction(async (tx) => {
     // The lock keeps findings out once another player has ended the round.
     const game = await lockGame(tx, gameId);
     if (!game) throw gameNotFound();
@@ -41,9 +42,13 @@ export async function submitFinding(
 
     const items = await findBingoItemsByGame(tx, gameId);
     const found = await findFindingsByPlayer(tx, playerId);
-    if (found.length === items.length) await setGameInReview(tx, gameId);
-    return finding;
+    const roundEnded = found.length === items.length && (await setGameInReview(tx, gameId));
+    return { finding, roundEnded };
   });
+
+  // After the commit, so nobody is sent to a review that was rolled back.
+  if (roundEnded) emitToGame(gameId, "review:started");
+  return finding;
 }
 
 // Only the player's own findings: others stay hidden until the review.

@@ -52,6 +52,8 @@ export type ReviewItem = BingoItem & { findings: ReviewFinding[] };
 // Mirrors backend/src/types/events.ts.
 export type ServerToClientEvents = {
   "player:joined": (player: Player) => void;
+  "game:started": () => void;
+  "review:started": () => void;
 };
 
 export type ClientToServerEvents = {

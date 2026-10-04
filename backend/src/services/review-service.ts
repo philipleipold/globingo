@@ -14,7 +14,7 @@ export async function getReview(gameId: string): Promise<ReviewItem[]> {
   if (!game) throw gameNotFound();
 
   // Findings stay hidden while the round is running.
-  const status = await endRoundIfExpired(db, gameId, game);
+  const status = await endRoundIfExpired(gameId, game);
   if (status !== "REVIEW" && status !== "FINISHED") {
     throw new AppError(409, "GAME_NOT_IN_REVIEW", "The review starts when the round has ended.");
   }
@@ -36,7 +36,7 @@ export async function completeReview(gameId: string, playerToken: string): Promi
   if (game.hostPlayerId !== playerId) {
     throw new AppError(403, "NOT_HOST", "Only the host can complete the review.");
   }
-  await endRoundIfExpired(db, gameId, game);
+  await endRoundIfExpired(gameId, game);
   if (!(await setGameFinished(db, gameId))) {
     throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be completed.");
   }
