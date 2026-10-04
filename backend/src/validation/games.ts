@@ -21,7 +21,7 @@ export const startGameBody = z.object({
   roundMinutes: z.number().int().min(1).max(120).nullish(),
 });
 
-// Index of the item; the service checks it against the game's items.
+// Index into the game's item × player views; the service checks the upper bound.
 export const reviewStepBody = z.object({ step: z.number().int().min(0) });
 
 export const gameParams = z.object({ gameId: z.uuid() });

@@ -7,7 +7,6 @@ export default async function ReviewPage(props: PageProps<"/games/[gameId]/revie
   const items = await loadReview(gameId);
   // After the review, since loading the review saves an expired round.
   const game = await getGame(gameId);
-  const host = game.players.find((player) => player.isHost);
 
   return (
     <ReviewScreen
@@ -15,7 +14,7 @@ export default async function ReviewPage(props: PageProps<"/games/[gameId]/revie
       items={items}
       status={game.status}
       step={game.reviewStep}
-      hostId={host?.id ?? null}
+      players={game.players}
     />
   );
 }

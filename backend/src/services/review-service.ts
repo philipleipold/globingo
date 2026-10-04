@@ -2,6 +2,7 @@ import { db } from "../db/index.js";
 import { findBingoItemsByGame } from "../db/queries/bingo-items.js";
 import { findFindingsByGame } from "../db/queries/findings.js";
 import { findGameById, setGameFinished, setReviewStep } from "../db/queries/games.js";
+import { findPlayersByGame } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { ReviewItem } from "../types/review.js";
 import { emitToGame } from "../sockets/index.js";
@@ -44,7 +45,8 @@ export async function completeReview(gameId: string, playerToken: string): Promi
   emitToGame(gameId, "game:finished");
 }
 
-// Only the host moves the review, so every player sees the same item.
+// Only the host moves the review, so every player sees the same view.
+// Steps go through each item's players in join order: item 1 player 1, item 1 player 2, …
 export async function moveReviewStep(gameId: string, playerToken: string, step: number): Promise<void> {
   const game = await findGameById(db, gameId);
   if (!game) throw gameNotFound();
@@ -55,8 +57,9 @@ export async function moveReviewStep(gameId: string, playerToken: string, step: 
   }
   await endRoundIfExpired(gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
-  if (step >= items.length) {
-    throw new AppError(400, "INVALID_REVIEW_STEP", "The review has no item at this step.");
+  const players = await findPlayersByGame(db, gameId);
+  if (step >= items.length * players.length) {
+    throw new AppError(400, "INVALID_REVIEW_STEP", "The review has no view at this step.");
   }
   if (!(await setReviewStep(db, gameId, step))) {
     throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be moved.");

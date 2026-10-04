@@ -102,7 +102,7 @@ export function completeReview(gameId: string, playerToken: string): Promise<voi
   });
 }
 
-// Host only; every player's review follows to this item.
+// Host only; every player's review follows to this step.
 export function moveReviewStep(gameId: string, playerToken: string, step: number): Promise<void> {
   return request(`/api/games/${gameId}/review/step`, {
     method: "POST",

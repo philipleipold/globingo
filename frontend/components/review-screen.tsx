@@ -7,45 +7,50 @@ import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
 import { ApiError, completeReview, moveReviewStep } from "@/lib/api";
 import { loadPlayerId, loadPlayerToken } from "@/lib/player";
-import type { GameStatus, ReviewItem } from "@/types/games";
+import type { GameStatus, Player, ReviewItem } from "@/types/games";
 
-// Steps through the items in their order. While the game is in review the host
-// leads and everyone follows; afterwards everyone browses on their own.
+// Steps through the items in their order and, per item, through every player's view.
+// While the game is in review the host leads and everyone follows; afterwards
+// everyone browses on their own.
 export function ReviewScreen(props: {
   gameId: string;
   items: ReviewItem[];
   status: GameStatus;
   step: number;
-  hostId: string | null;
+  players: Player[];
 }) {
-  const { gameId, items, hostId } = props;
+  const { gameId, items, players } = props;
   const router = useRouter();
   const synced = props.status === "REVIEW";
-  const [index, setIndex] = useState(synced ? props.step : 0);
+  const [step, setStep] = useState(synced ? props.step : 0);
   // localStorage only exists in the browser; the server renders without a player.
   const playerId = useSyncExternalStore(
     noSubscribe,
     () => loadPlayerId(gameId),
     () => null,
   );
-  const isHost = playerId !== null && playerId === hostId;
+  const isHost = players.some((player) => player.id === playerId && player.isHost);
   const canNavigate = !synced || isHost;
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Same order as the backend: each item once per player, players in join order.
+  const viewsPerItem = Math.max(players.length, 1);
+  const lastStep = items.length * viewsPerItem - 1;
+  const index = Math.floor(step / viewsPerItem);
   const item = items[index];
-  // ponytail: shows the first finding only; one view per player once games have several.
-  const finding = item.findings[0];
+  const shown = players[step % viewsPerItem];
+  const finding = item.findings.find((finding) => finding.playerId === shown?.id);
 
   // The host already shows the step it sent.
   useGameEvents(gameId, {
     "review:changed": (step) => {
-      if (!isHost) setIndex(step);
+      if (!isHost) setStep(step);
     },
     "game:finished": () => router.push(`/games/${gameId}/results`),
   });
 
   async function goTo(step: number) {
-    setIndex(step);
+    setStep(step);
     if (!synced) return;
 
     const playerToken = loadPlayerToken(gameId);
@@ -54,7 +59,7 @@ export function ReviewScreen(props: {
     try {
       await moveReviewStep(gameId, playerToken, step);
     } catch {
-      setError("Could not show this item to the others. Please try again.");
+      setError("Could not show this view to the others. Please try again.");
     }
   }
 
@@ -120,6 +125,35 @@ export function ReviewScreen(props: {
           )}
         </div>
 
+        {players.length > 1 && (
+          <div role="group" aria-label="Players" className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+            {players.map((player, playerIndex) => {
+              const found = item.findings.some((finding) => finding.playerId === player.id);
+              const selected = player.id === shown?.id;
+              return (
+                <button
+                  key={player.id}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={`${player.name}, ${found ? "found" : "not found"}`}
+                  onClick={() => goTo(index * viewsPerItem + playerIndex)}
+                  disabled={!canNavigate}
+                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"} ${found ? "" : "text-muted"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-[30px] items-center justify-center rounded-full text-[13px] font-bold uppercase ${found ? "bg-primary text-on-primary" : "border-2 border-dashed border-muted"}`}
+                  >
+                    {player.name[0]}
+                  </span>
+                  {player.name}
+                  {player.id === playerId && <span className="font-medium text-muted">(you)</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {finding ? (
           <div className="min-h-0 flex-1 overflow-hidden rounded-3xl bg-street">
             <SavedStreetView view={finding} />
@@ -133,7 +167,11 @@ export function ReviewScreen(props: {
               </svg>
             </span>
             <span className="text-lg leading-[26px] font-bold md:text-xl md:leading-7">Not found</span>
-            <span className="text-[15px] leading-[22px] text-muted">No spot was saved for this item.</span>
+            <span className="text-[15px] leading-[22px] text-muted">
+              {players.length > 1 && shown
+                ? `${shown.name} saved no spot for this item.`
+                : "No spot was saved for this item."}
+            </span>
           </div>
         )}
 
@@ -142,8 +180,8 @@ export function ReviewScreen(props: {
           {canNavigate && (
             <button
               type="button"
-              onClick={() => goTo(index - 1)}
-              disabled={index === 0}
+              onClick={() => goTo(step - 1)}
+              disabled={step === 0}
               className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] bg-surface font-semibold hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface md:flex-none md:pr-6 md:pl-[18px]"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="max-md:hidden">
@@ -161,7 +199,7 @@ export function ReviewScreen(props: {
                   type="button"
                   aria-label={`Item ${dotIndex + 1}: ${dot.text}, ${found ? "found" : "not found"}`}
                   aria-current={dotIndex === index ? "step" : undefined}
-                  onClick={() => goTo(dotIndex)}
+                  onClick={() => goTo(dotIndex * viewsPerItem)}
                   disabled={!canNavigate}
                   className="flex size-11 items-center justify-center md:size-8"
                 >
@@ -174,14 +212,14 @@ export function ReviewScreen(props: {
           </div>
           {!canNavigate ? (
             <p className="flex h-13 w-full items-center justify-center font-semibold text-muted md:w-auto">
-              {index < items.length - 1
+              {step < lastStep
                 ? "Waiting for the host to continue…"
                 : "Waiting for the host to show the results…"}
             </p>
-          ) : index < items.length - 1 ? (
+          ) : step < lastStep ? (
             <button
               type="button"
-              onClick={() => goTo(index + 1)}
+              onClick={() => goTo(step + 1)}
               className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover md:flex-none md:pr-[18px] md:pl-6"
             >
               Next

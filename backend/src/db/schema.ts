@@ -33,7 +33,7 @@ export const games = pgTable(
     startedAt: timestamp({ withTimezone: true }),
     // Null for rounds without a timer; the round ends at startedAt + roundMinutes.
     roundMinutes: smallint(),
-    // Index of the item everyone sees in the review; only the host moves it.
+    // Index of the view everyone sees in the review (per item, one per player); only the host moves it.
     reviewStep: smallint().notNull().default(0),
   },
   (table) => [

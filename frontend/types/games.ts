@@ -19,7 +19,7 @@ export type Game = {
   status: GameStatus;
   // Null when the round has no timer or has not started.
   remainingMs: number | null;
-  // Index of the item the review shows.
+  // Index of the view the review shows: item × player, players in join order.
   reviewStep: number;
   items: BingoItem[];
   players: Player[];
