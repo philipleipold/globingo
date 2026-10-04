@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { BingoBoard } from "@/components/bingo-board";
 import { GameMap } from "@/components/game-map";
 import { useGameEvents } from "@/hooks/use-game-events";
+import { usePlayerId } from "@/hooks/use-player-id";
+import { usePlayers } from "@/hooks/use-players";
 import { getFindings } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
-import type { BingoItem, GameStatus } from "@/types/games";
+import type { BingoItem, GameStatus, Player } from "@/types/games";
 
 // Holds which items the player has found, shared by the map and the board.
 export function GameScreen(props: {
@@ -15,8 +17,11 @@ export function GameScreen(props: {
   status: GameStatus;
   remainingMs: number | null;
   items: BingoItem[];
+  players: Player[];
 }) {
   const { gameId, remainingMs, items } = props;
+  const [players, playerEvents, setPlayers] = usePlayers(props.players);
+  const playerId = usePlayerId(gameId);
   const [foundIds, setFoundIds] = useState<string[]>([]);
   // Also set by review:started, or when a save is rejected because the round already ended.
   const [roundEnded, setRoundEnded] = useState(
@@ -43,7 +48,10 @@ export function GameScreen(props: {
   }, [gameId]);
 
   // Someone found every item or the time ran out on the server.
-  useGameEvents(gameId, { "review:started": () => setRoundEnded(true) });
+  useGameEvents(gameId, { ...playerEvents, "review:started": () => setRoundEnded(true) }, (game) => {
+    setPlayers(game.players);
+    if (game.status !== "PLAYING") setRoundEnded(true);
+  });
 
   // The review page asks the server, which ends the round once the time is up.
   useEffect(() => {
@@ -75,7 +83,13 @@ export function GameScreen(props: {
           onRoundOver={() => setRoundEnded(true)}
         />
       </main>
-      <BingoBoard items={items} foundIds={foundIds} remainingMs={remainingMs} />
+      <BingoBoard
+        items={items}
+        foundIds={foundIds}
+        remainingMs={remainingMs}
+        players={players}
+        playerId={playerId}
+      />
     </div>
   );
 }

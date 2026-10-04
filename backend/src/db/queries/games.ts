@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { games } from "../schema.js";
 
@@ -94,6 +94,27 @@ export async function setGameFinished(db: Executor, gameId: string) {
 
 // Only moves a game in review, so a finished game keeps its last step.
 // Returns whether the step was saved.
+// Only while the given player is still host and the game is not over.
+export async function replaceGameHost(
+  db: Executor,
+  gameId: string,
+  currentHostId: string,
+  newHostId: string,
+): Promise<boolean> {
+  const updated = await db
+    .update(games)
+    .set({ hostPlayerId: newHostId })
+    .where(
+      and(
+        eq(games.id, gameId),
+        eq(games.hostPlayerId, currentHostId),
+        ne(games.status, "FINISHED"),
+      ),
+    )
+    .returning({ id: games.id });
+  return updated.length > 0;
+}
+
 export async function setReviewStep(
   db: Executor,
   gameId: string,

@@ -6,6 +6,7 @@ import { SavedStreetView } from "@/components/saved-street-view";
 import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
 import { usePlayerId } from "@/hooks/use-player-id";
+import { usePlayers } from "@/hooks/use-players";
 import { ApiError, completeReview, moveReviewStep } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
 import type { GameStatus, Player, ReviewItem } from "@/types/games";
@@ -20,7 +21,8 @@ export function ReviewScreen(props: {
   step: number;
   players: Player[];
 }) {
-  const { gameId, items, players } = props;
+  const { gameId, items } = props;
+  const [players, playerEvents, setPlayers] = usePlayers(props.players);
   const router = useRouter();
   const synced = props.status === "REVIEW";
   const [step, setStep] = useState(synced ? props.step : 0);
@@ -38,12 +40,23 @@ export function ReviewScreen(props: {
   const finding = item.findings.find((finding) => finding.playerId === shown?.id);
 
   // The host already shows the step it sent.
-  useGameEvents(gameId, {
-    "review:changed": (step) => {
-      if (!isHost) setStep(step);
+  useGameEvents(
+    gameId,
+    {
+      ...playerEvents,
+      "review:changed": (step) => {
+        if (!isHost) setStep(step);
+      },
+      "game:finished": () => router.push(`/games/${gameId}/results`),
     },
-    "game:finished": () => router.push(`/games/${gameId}/results`),
-  });
+    (game) => {
+      setPlayers(game.players);
+      // Browsing alone after the review keeps the own position.
+      if (!synced) return;
+      if (game.status === "FINISHED") router.push(`/games/${gameId}/results`);
+      else setStep(game.reviewStep);
+    },
+  );
 
   async function goTo(step: number) {
     setStep(step);
@@ -131,10 +144,10 @@ export function ReviewScreen(props: {
                   key={player.id}
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`${player.name}, ${found ? "found" : "not found"}`}
+                  aria-label={`${player.name}, ${found ? "found" : "not found"}${player.connected ? "" : ", offline"}`}
                   onClick={() => goTo(index * viewsPerItem + playerIndex)}
                   disabled={!canNavigate}
-                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"} ${found ? "" : "text-muted"}`}
+                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"} ${found ? "" : "text-muted"} ${player.connected ? "" : "opacity-50"}`}
                 >
                   <span
                     aria-hidden="true"

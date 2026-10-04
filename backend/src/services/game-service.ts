@@ -13,10 +13,12 @@ import {
   setGameInReview,
   setGameStarted,
 } from "../db/queries/games.js";
+import { countFindingsByGame } from "../db/queries/findings.js";
 import { findPlayersByGame, insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
 import { emitToGame } from "../sockets/index.js";
 import { requirePlayer } from "./player-service.js";
+import { isConnected } from "./presence-service.js";
 import type {
   CreateGameResult,
   Game,
@@ -42,6 +44,7 @@ export async function getGame(gameId: string): Promise<Game> {
   const status = await endRoundIfExpired(gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
   const players = await findPlayersByGame(db, gameId);
+  const counts = await countFindingsByGame(db, gameId);
   return {
     id: game.id,
     code: game.code,
@@ -49,7 +52,12 @@ export async function getGame(gameId: string): Promise<Game> {
     remainingMs: remainingMs(game),
     reviewStep: game.reviewStep,
     items,
-    players: players.map((player) => ({ ...player, isHost: player.id === game.hostPlayerId })),
+    players: players.map((player) => ({
+      ...player,
+      isHost: player.id === game.hostPlayerId,
+      connected: isConnected(player.id),
+      found: counts.find((count) => count.playerId === player.id)?.found ?? 0,
+    })),
   };
 }
 

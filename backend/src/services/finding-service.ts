@@ -21,7 +21,7 @@ export async function submitFinding(
   playerToken: string,
   input: FindingInput,
 ): Promise<Finding> {
-  const { finding, roundEnded } = await db.transaction(async (tx) => {
+  const { finding, playerId, foundCount, roundEnded } = await db.transaction(async (tx) => {
     // The lock keeps findings out once another player has ended the round.
     const game = await lockGame(tx, gameId);
     if (!game) throw gameNotFound();
@@ -43,10 +43,12 @@ export async function submitFinding(
     const items = await findBingoItemsByGame(tx, gameId);
     const found = await findFindingsByPlayer(tx, playerId);
     const roundEnded = found.length === items.length && (await setGameInReview(tx, gameId));
-    return { finding, roundEnded };
+    return { finding, playerId, foundCount: found.length, roundEnded };
   });
 
   // After the commit, so nobody is sent to a review that was rolled back.
+  // Only the count goes out: what and where stays hidden until the review.
+  emitToGame(gameId, "finding:submitted", playerId, foundCount);
   if (roundEnded) emitToGame(gameId, "review:started");
   return finding;
 }

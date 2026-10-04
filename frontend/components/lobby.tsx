@@ -7,6 +7,7 @@ import { SettingsForm } from "@/components/settings-form";
 import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
 import { usePlayerId } from "@/hooks/use-player-id";
+import { usePlayers } from "@/hooks/use-players";
 import type { Player } from "@/types/games";
 
 const MAX_PLAYERS = 8;
@@ -14,18 +15,20 @@ const MAX_PLAYERS = 8;
 export function Lobby(props: { gameId: string; code: string; players: Player[] }) {
   const { gameId, code } = props;
   const router = useRouter();
-  const [players, setPlayers] = useState(props.players);
+  const [players, playerEvents, setPlayers] = usePlayers(props.players);
   const playerId = usePlayerId(gameId);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // ponytail: a join between page load and joining the room is missed until a reload; reloading the state on connect comes with PLGEO-104.
-  useGameEvents(gameId, {
-    "player:joined": (player) =>
-      setPlayers((list) => (list.some((p) => p.id === player.id) ? list : [...list, player])),
-    // The server now says PLAYING, so the page renders the game.
-    "game:started": () => router.refresh(),
-  });
+  useGameEvents(
+    gameId,
+    {
+      ...playerEvents,
+      // The server now says PLAYING, so the page renders the game.
+      "game:started": () => router.refresh(),
+    },
+    (game) => (game.status === "LOBBY" ? setPlayers(game.players) : router.refresh()),
+  );
 
   useEffect(() => {
     if (!copied) return;
@@ -93,7 +96,7 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
             {players.map((player) => (
               <li
                 key={player.id}
-                className="flex h-13 items-center gap-2.5 rounded-2xl border-[1.5px] bg-background pr-3 pl-2 sm:gap-3"
+                className={`flex h-13 items-center gap-2.5 rounded-2xl border-[1.5px] bg-background pr-3 pl-2 sm:gap-3 ${player.connected ? "" : "opacity-50"}`}
               >
                 <span
                   aria-hidden="true"
@@ -104,6 +107,7 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {player.name}
                   {player.id === playerId && <span className="font-medium text-muted"> (you)</span>}
+                  {!player.connected && <span className="font-medium text-muted"> · offline</span>}
                 </span>
                 {player.isHost && (
                   <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted">Host</span>
