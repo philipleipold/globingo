@@ -3,17 +3,21 @@
 import { useState } from "react";
 import { RoundTimer } from "@/components/round-timer";
 import { Wordmark } from "@/components/wordmark";
-import type { BingoItem } from "@/types/games";
+import type { BingoItem, Player } from "@/types/games";
 
 // Sidebar on desktop, bottom sheet with a collapsible list on mobile.
 export function BingoBoard({
   items,
   foundIds,
   remainingMs,
+  players,
+  playerId,
 }: {
   items: BingoItem[];
   foundIds: string[];
   remainingMs: number | null;
+  players: Player[];
+  playerId: string | null;
 }) {
   const found = foundIds.length;
   const [expanded, setExpanded] = useState(false);
@@ -115,6 +119,40 @@ export function BingoBoard({
           ),
         )}
       </ol>
+
+      {/* Only how many items the others have found, never which or where. */}
+      {players.length > 1 && (
+        <section
+          aria-label="Players"
+          className={`flex-col gap-2 px-4 pb-4 md:mt-auto md:flex md:pt-2 ${expanded ? "flex" : "hidden"}`}
+        >
+          <h2 className="px-2 text-sm font-semibold text-muted">Players</h2>
+          <ul className="flex flex-col gap-2">
+            {players.map((player) => (
+              <li
+                key={player.id}
+                className={`flex h-12 items-center gap-2.5 rounded-2xl border-[1.5px] bg-background pr-4 pl-2 ${player.connected ? "" : "opacity-50"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[13px] font-bold text-primary uppercase"
+                >
+                  {player.name[0]}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-semibold">
+                  {player.name}
+                  {player.id === playerId && <span className="font-medium text-muted"> (you)</span>}
+                  {!player.connected && <span className="font-medium text-muted"> · offline</span>}
+                </span>
+                <span className="text-sm font-bold">
+                  {player.found} / {items.length}
+                  <span className="sr-only"> found</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </aside>
   );
 }

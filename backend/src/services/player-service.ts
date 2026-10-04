@@ -53,6 +53,7 @@ export async function joinGame(gameId: string, name: string): Promise<JoinGameRe
     isHost: false,
     // Connects right after, when the browser joins the room.
     connected: false,
+    found: 0,
   });
   return result;
 }

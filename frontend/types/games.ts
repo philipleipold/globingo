@@ -13,6 +13,7 @@ export type Player = {
   isHost: boolean;
   // Has an open connection to the game right now.
   connected: boolean;
+  found: number;
 };
 
 export type Game = {
@@ -59,6 +60,7 @@ export type ServerToClientEvents = {
   "player:connected": (playerId: string) => void;
   "player:disconnected": (playerId: string) => void;
   "host:changed": (playerId: string) => void;
+  "finding:submitted": (playerId: string, found: number) => void;
   "game:started": () => void;
   "review:started": () => void;
   "review:changed": (step: number) => void;

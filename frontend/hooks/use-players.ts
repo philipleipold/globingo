@@ -5,7 +5,11 @@ import type { Player, ServerToClientEvents } from "@/types/games";
 
 type PlayerEvents = Pick<
   ServerToClientEvents,
-  "player:joined" | "player:connected" | "player:disconnected" | "host:changed"
+  | "player:joined"
+  | "player:connected"
+  | "player:disconnected"
+  | "host:changed"
+  | "finding:submitted"
 >;
 
 // Keeps the player list current; pass the events on to useGameEvents
@@ -15,9 +19,9 @@ export function usePlayers(
 ): [Player[], PlayerEvents, (players: Player[]) => void] {
   const [players, setPlayers] = useState(initial);
 
-  function setConnected(playerId: string, connected: boolean) {
+  function update(playerId: string, change: Partial<Player>) {
     setPlayers((list) =>
-      list.map((player) => (player.id === playerId ? { ...player, connected } : player)),
+      list.map((player) => (player.id === playerId ? { ...player, ...change } : player)),
     );
   }
 
@@ -26,10 +30,11 @@ export function usePlayers(
     {
       "player:joined": (player) =>
         setPlayers((list) => (list.some((p) => p.id === player.id) ? list : [...list, player])),
-      "player:connected": (playerId) => setConnected(playerId, true),
-      "player:disconnected": (playerId) => setConnected(playerId, false),
+      "player:connected": (playerId) => update(playerId, { connected: true }),
+      "player:disconnected": (playerId) => update(playerId, { connected: false }),
       "host:changed": (playerId) =>
         setPlayers((list) => list.map((player) => ({ ...player, isHost: player.id === playerId }))),
+      "finding:submitted": (playerId, found) => update(playerId, { found }),
     },
     setPlayers,
   ];

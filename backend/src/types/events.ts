@@ -8,6 +8,8 @@ export type ServerToClientEvents = {
   "player:disconnected": (playerId: string) => void;
   // The host stayed away too long: this player is the host now.
   "host:changed": (playerId: string) => void;
+  // A player saved a spot: only who and how many items they have found now.
+  "finding:submitted": (playerId: string, found: number) => void;
   // The host started: everyone moves from the lobby into the game.
   "game:started": () => void;
   // The round ended (last item found or time up): everyone moves to the review.

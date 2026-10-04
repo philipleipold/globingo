@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, count, eq } from "drizzle-orm";
 import type { FindingInput } from "../../types/findings.js";
 import type { Executor } from "../index.js";
 import { findings, players } from "../schema.js";
@@ -35,6 +35,16 @@ export async function findFindingsByPlayer(db: Executor, playerId: string) {
     .from(findings)
     .where(eq(findings.playerId, playerId))
     .orderBy(asc(findings.submittedAt));
+}
+
+// How many items each player has found; players without findings are missing.
+export async function countFindingsByGame(db: Executor, gameId: string) {
+  return db
+    .select({ playerId: findings.playerId, found: count() })
+    .from(findings)
+    .innerJoin(players, eq(players.id, findings.playerId))
+    .where(eq(players.gameId, gameId))
+    .groupBy(findings.playerId);
 }
 
 // Every player's findings in the game, for the review.

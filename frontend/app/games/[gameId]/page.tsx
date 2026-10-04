@@ -16,6 +16,7 @@ export default async function GamePage(props: PageProps<"/games/[gameId]">) {
       status={game.status}
       remainingMs={game.remainingMs}
       items={game.items}
+      players={game.players}
     />
   );
 }

@@ -15,6 +15,8 @@ export type Player = {
   isHost: boolean;
   // Has an open connection to the game right now.
   connected: boolean;
+  // How many items the player has found; never which ones.
+  found: number;
 };
 
 // Public game state; visible to every player of the game.
