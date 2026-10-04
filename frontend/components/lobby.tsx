@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SettingsForm } from "@/components/settings-form";
 import { Wordmark } from "@/components/wordmark";
@@ -12,6 +13,7 @@ const MAX_PLAYERS = 8;
 
 export function Lobby(props: { gameId: string; code: string; players: Player[] }) {
   const { gameId, code } = props;
+  const router = useRouter();
   const [players, setPlayers] = useState(props.players);
   // localStorage only exists in the browser; the server renders without a player.
   const playerId = useSyncExternalStore(
@@ -26,6 +28,8 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
   useGameEvents(gameId, {
     "player:joined": (player) =>
       setPlayers((list) => (list.some((p) => p.id === player.id) ? list : [...list, player])),
+    // The server now says PLAYING, so the page renders the game.
+    "game:started": () => router.refresh(),
   });
 
   useEffect(() => {

@@ -15,6 +15,7 @@ import {
 } from "../db/queries/games.js";
 import { findPlayersByGame, insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
+import { emitToGame } from "../sockets/index.js";
 import { requirePlayer } from "./player-service.js";
 import type {
   CreateGameResult,
@@ -38,7 +39,7 @@ export async function getGame(gameId: string): Promise<Game> {
   const game = await findGameById(db, gameId);
   if (!game) throw gameNotFound();
 
-  const status = await endRoundIfExpired(db, gameId, game);
+  const status = await endRoundIfExpired(gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
   const players = await findPlayersByGame(db, gameId);
   return {
@@ -92,13 +93,13 @@ export function isRoundExpired(game: RoundState): boolean {
 }
 
 // Nothing runs when the time is up, so the next access saves the end of the round.
+// Runs outside a transaction, so the event only goes out for a saved change.
 export async function endRoundIfExpired(
-  executor: Executor,
   gameId: string,
   game: RoundState,
 ): Promise<GameStatus> {
   if (!isRoundExpired(game)) return game.status;
-  await setGameInReview(executor, gameId);
+  if (await setGameInReview(db, gameId)) emitToGame(gameId, "review:started");
   return "REVIEW";
 }
 
@@ -124,4 +125,5 @@ export async function startGame(
     await insertBingoItems(tx, gameId, items);
     await setGameStarted(tx, gameId, roundMinutes);
   });
+  emitToGame(gameId, "game:started");
 }

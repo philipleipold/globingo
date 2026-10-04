@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BingoBoard } from "@/components/bingo-board";
 import { GameMap } from "@/components/game-map";
+import { useGameEvents } from "@/hooks/use-game-events";
 import { getFindings } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
 import type { BingoItem, GameStatus } from "@/types/games";
@@ -17,7 +18,7 @@ export function GameScreen(props: {
 }) {
   const { gameId, remainingMs, items } = props;
   const [foundIds, setFoundIds] = useState<string[]>([]);
-  // Also set when a save is rejected because another player already ended the round.
+  // Also set by review:started, or when a save is rejected because the round already ended.
   const [roundEnded, setRoundEnded] = useState(
     props.status === "REVIEW" || props.status === "FINISHED",
   );
@@ -41,6 +42,9 @@ export function GameScreen(props: {
     };
   }, [gameId]);
 
+  // Someone found every item or the time ran out on the server.
+  useGameEvents(gameId, { "review:started": () => setRoundEnded(true) });
+
   // The review page asks the server, which ends the round once the time is up.
   useEffect(() => {
     if (remainingMs === null) return;
@@ -52,7 +56,6 @@ export function GameScreen(props: {
   if (loadError) throw loadError;
 
   // The backend ends the round as soon as a player has found every item.
-  // ponytail: other players only notice on their next save or reload until realtime updates arrive.
   if (roundEnded || foundIds.length === items.length) {
     redirect(`/games/${gameId}/review`);
   }

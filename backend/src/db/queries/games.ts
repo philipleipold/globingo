@@ -68,14 +68,17 @@ export async function lockGame(db: Executor, gameId: string) {
 }
 
 // Only moves a running game, so it never overwrites a finished one.
+// Returns whether this call ended the round.
 export async function setGameInReview(
   db: Executor,
   gameId: string,
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const updated = await db
     .update(games)
     .set({ status: "REVIEW" })
-    .where(and(eq(games.id, gameId), eq(games.status, "PLAYING")));
+    .where(and(eq(games.id, gameId), eq(games.status, "PLAYING")))
+    .returning({ id: games.id });
+  return updated.length > 0;
 }
 
 // Returns undefined unless the game was in REVIEW, so it finishes only once.
