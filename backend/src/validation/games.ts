@@ -18,3 +18,8 @@ export const createGameBody = z.object({
 });
 
 export const gameParams = z.object({ gameId: z.uuid() });
+
+// Accepts lower case, so a code read out loud can be typed in any case.
+export const codeParams = z.object({
+  code: z.string().trim().toUpperCase().length(5),
+});

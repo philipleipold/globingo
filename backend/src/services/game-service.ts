@@ -6,6 +6,7 @@ import {
 } from "../db/queries/bingo-items.js";
 import {
   findGameById,
+  findGameIdByCode,
   insertGame,
   setGameHost,
   setGameInReview,
@@ -32,7 +33,7 @@ export async function createGame(
     const player = await insertPlayer(tx, gameId, name);
     await setGameHost(tx, gameId, player.id);
     await insertBingoItems(tx, gameId, items);
-    return { gameId, playerToken: player.token };
+    return { gameId, playerId: player.id, playerToken: player.token };
   });
 }
 
@@ -51,6 +52,12 @@ export async function getGame(gameId: string): Promise<Game> {
     items,
     players: players.map((player) => ({ ...player, isHost: player.id === game.hostPlayerId })),
   };
+}
+
+export async function getGameIdByCode(code: string): Promise<string> {
+  const gameId = await findGameIdByCode(db, code);
+  if (!gameId) throw gameNotFound();
+  return gameId;
 }
 
 // Without 0/O and 1/I, so codes are easy to read out and type.

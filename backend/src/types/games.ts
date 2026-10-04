@@ -33,8 +33,10 @@ export type RoundState = {
   roundMinutes: number | null;
 };
 
-// Only returned to the creator: the token authenticates them in later requests.
-export type CreateGameResult = {
-  gameId: string;
+// Only returned to the player it belongs to: the token authenticates them in later requests.
+export type JoinGameResult = {
+  playerId: string;
   playerToken: string;
 };
+
+export type CreateGameResult = JoinGameResult & { gameId: string };

@@ -86,3 +86,14 @@ export async function setGameFinished(db: Executor, gameId: string) {
     .returning({ id: games.id });
   return game;
 }
+
+export async function findGameIdByCode(
+  db: Executor,
+  code: string,
+): Promise<string | undefined> {
+  const [game] = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(eq(games.code, code));
+  return game?.id;
+}
