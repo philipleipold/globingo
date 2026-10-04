@@ -1,21 +1,57 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SavedStreetView } from "@/components/saved-street-view";
 import { Wordmark } from "@/components/wordmark";
+import { ApiError, completeReview } from "@/lib/api";
+import { loadPlayerId } from "@/lib/player";
 import type { ReviewItem } from "@/types/games";
 
 // Steps through the items in their order, starting with item 1.
-export function ReviewScreen({ items }: { items: ReviewItem[] }) {
+export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewItem[] }) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [finishing, setFinishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const item = items[index];
   // ponytail: shows the first finding only; one view per player once games have several.
   const finding = item.findings[0];
 
+  async function showResults() {
+    const playerId = loadPlayerId(gameId);
+    if (!playerId) {
+      setError("You are not a player in this game.");
+      return;
+    }
+
+    setFinishing(true);
+    setError(null);
+    try {
+      await completeReview(gameId, playerId);
+    } catch (error) {
+      // Already finished, e.g. when coming back from the results: show them again.
+      if (!(error instanceof ApiError && error.code === "GAME_NOT_IN_REVIEW")) {
+        setError(completeErrorMessage(error));
+        setFinishing(false);
+        return;
+      }
+    }
+    router.push(`/games/${gameId}/results`);
+  }
+
   return (
     <div className="flex h-dvh flex-col gap-4 px-4 pb-6 md:gap-5 md:px-10 md:pb-8">
-      <header className="flex h-16 shrink-0 items-center md:h-[72px]">
+      <header className="flex h-16 shrink-0 items-center justify-between md:h-[72px]">
         <Wordmark className="text-xl leading-6 tracking-[-0.02em] md:text-[22px] md:leading-7" />
+        <button
+          type="button"
+          onClick={showResults}
+          disabled={finishing}
+          className="px-1 py-3 text-[15px] font-semibold text-muted hover:text-foreground disabled:opacity-40"
+        >
+          Skip<span className="max-md:hidden"> to results</span>
+        </button>
       </header>
 
       <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-4 md:gap-5 md:pt-2">
@@ -91,20 +127,48 @@ export function ReviewScreen({ items }: { items: ReviewItem[] }) {
               );
             })}
           </div>
-          {/* ponytail: the last step gets "See results" with the end screen (PLGEO-54/55). */}
-          <button
-            type="button"
-            onClick={() => setIndex(index + 1)}
-            disabled={index === items.length - 1}
-            className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary md:flex-none md:pr-[18px] md:pl-6"
-          >
-            Next
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="max-md:hidden">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </button>
+          {index < items.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => setIndex(index + 1)}
+              className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover md:flex-none md:pr-[18px] md:pl-6"
+            >
+              Next
+              <ArrowRight />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={showResults}
+              disabled={finishing}
+              className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary md:flex-none md:pr-[18px] md:pl-6"
+            >
+              See results
+              <ArrowRight />
+            </button>
+          )}
         </nav>
+        {error && (
+          <p role="alert" className="text-center text-sm text-muted">
+            {error}
+          </p>
+        )}
       </main>
     </div>
   );
+}
+
+function ArrowRight() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="max-md:hidden">
+      <path d="M5 12h14M12 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+function completeErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "NOT_HOST") {
+    return "Only the host can finish the review.";
+  }
+  return "Could not finish the review. Please try again.";
 }

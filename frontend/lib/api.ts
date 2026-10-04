@@ -76,3 +76,11 @@ export function submitFinding(
 export function getReview(gameId: string): Promise<ReviewItem[]> {
   return request(`/api/games/${gameId}/review`);
 }
+
+// Host only; moves the game from REVIEW to FINISHED.
+export function completeReview(gameId: string, playerId: string): Promise<void> {
+  return request(`/api/games/${gameId}/review/complete`, {
+    method: "POST",
+    body: JSON.stringify({ playerId }),
+  });
+}

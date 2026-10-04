@@ -6,7 +6,7 @@ export default async function ReviewPage(props: PageProps<"/games/[gameId]/revie
   const { gameId } = await props.params;
   const items = await loadReview(gameId);
 
-  return <ReviewScreen items={items} />;
+  return <ReviewScreen gameId={gameId} items={items} />;
 }
 
 async function loadReview(gameId: string) {
