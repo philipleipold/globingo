@@ -12,6 +12,7 @@ import {
 import { isPlayerInGame } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { Finding, FindingInput } from "../types/findings.js";
+import { isRoundExpired } from "./game-service.js";
 
 // Finding the last item ends the round for everyone.
 export async function submitFinding(
@@ -24,7 +25,8 @@ export async function submitFinding(
     const game = await lockGame(tx, gameId);
     if (!game) throw gameNotFound();
     await assertPlayerInGame(tx, gameId, playerId);
-    if (game.status !== "PLAYING") {
+    // An expired round is not saved here: the error rolls the transaction back, the next load saves it.
+    if (game.status !== "PLAYING" || isRoundExpired(game)) {
       throw new AppError(409, "GAME_NOT_PLAYING", "Findings can only be submitted while the game is running.");
     }
     if (!(await isBingoItemInGame(tx, gameId, input.bingoItemId))) {

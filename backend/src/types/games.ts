@@ -16,6 +16,13 @@ export type Game = {
   items: BingoItem[];
 };
 
+// What the timer needs to know about a game; roundMinutes is null without a timer.
+export type RoundState = {
+  status: GameStatus;
+  startedAt: Date | null;
+  roundMinutes: number | null;
+};
+
 // Only returned to the creator: playerId identifies them in later requests.
 export type CreateGameResult = {
   gameId: string;
