@@ -7,6 +7,8 @@ export type ServerToClientEvents = {
   "game:started": () => void;
   // The round ended (last item found or time up): everyone moves to the review.
   "review:started": () => void;
+  // The host moved the review: everyone shows the item at this index.
+  "review:changed": (step: number) => void;
 };
 
 export type ClientToServerEvents = {

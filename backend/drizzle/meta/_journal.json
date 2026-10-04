@@ -43,6 +43,13 @@
       "when": 1791111773655,
       "tag": "0005_add_game_code_and_player_name",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791127943071,
+      "tag": "0006_add_review_step",
+      "breakpoints": true
     }
   ]
 }

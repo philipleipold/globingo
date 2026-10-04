@@ -1,0 +1,2 @@
+ALTER TABLE "games" ADD COLUMN "review_step" smallint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "games" ADD CONSTRAINT "games_review_step_not_negative" CHECK ("games"."review_step" >= 0);

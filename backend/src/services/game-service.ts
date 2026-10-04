@@ -47,6 +47,7 @@ export async function getGame(gameId: string): Promise<Game> {
     code: game.code,
     status,
     remainingMs: remainingMs(game),
+    reviewStep: game.reviewStep,
     items,
     players: players.map((player) => ({ ...player, isHost: player.id === game.hostPlayerId })),
   };

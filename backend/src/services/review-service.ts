@@ -1,9 +1,10 @@
 import { db } from "../db/index.js";
 import { findBingoItemsByGame } from "../db/queries/bingo-items.js";
 import { findFindingsByGame } from "../db/queries/findings.js";
-import { findGameById, setGameFinished } from "../db/queries/games.js";
+import { findGameById, setGameFinished, setReviewStep } from "../db/queries/games.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { ReviewItem } from "../types/review.js";
+import { emitToGame } from "../sockets/index.js";
 import { endRoundIfExpired } from "./game-service.js";
 import { requirePlayer } from "./player-service.js";
 
@@ -40,4 +41,24 @@ export async function completeReview(gameId: string, playerToken: string): Promi
   if (!(await setGameFinished(db, gameId))) {
     throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be completed.");
   }
+}
+
+// Only the host moves the review, so every player sees the same item.
+export async function moveReviewStep(gameId: string, playerToken: string, step: number): Promise<void> {
+  const game = await findGameById(db, gameId);
+  if (!game) throw gameNotFound();
+
+  const playerId = await requirePlayer(db, gameId, playerToken);
+  if (game.hostPlayerId !== playerId) {
+    throw new AppError(403, "NOT_HOST", "Only the host can move the review.");
+  }
+  await endRoundIfExpired(gameId, game);
+  const items = await findBingoItemsByGame(db, gameId);
+  if (step >= items.length) {
+    throw new AppError(400, "INVALID_REVIEW_STEP", "The review has no item at this step.");
+  }
+  if (!(await setReviewStep(db, gameId, step))) {
+    throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be moved.");
+  }
+  emitToGame(gameId, "review:changed", step);
 }

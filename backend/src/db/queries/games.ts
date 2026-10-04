@@ -35,6 +35,7 @@ export async function findGameById(db: Executor, gameId: string) {
       hostPlayerId: games.hostPlayerId,
       startedAt: games.startedAt,
       roundMinutes: games.roundMinutes,
+      reviewStep: games.reviewStep,
     })
     .from(games)
     .where(eq(games.id, gameId));
@@ -89,6 +90,21 @@ export async function setGameFinished(db: Executor, gameId: string) {
     .where(and(eq(games.id, gameId), eq(games.status, "REVIEW")))
     .returning({ id: games.id });
   return game;
+}
+
+// Only moves a game in review, so a finished game keeps its last step.
+// Returns whether the step was saved.
+export async function setReviewStep(
+  db: Executor,
+  gameId: string,
+  step: number,
+): Promise<boolean> {
+  const updated = await db
+    .update(games)
+    .set({ reviewStep: step })
+    .where(and(eq(games.id, gameId), eq(games.status, "REVIEW")))
+    .returning({ id: games.id });
+  return updated.length > 0;
 }
 
 export async function findGameIdByCode(

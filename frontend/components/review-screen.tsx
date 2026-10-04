@@ -1,22 +1,61 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { SavedStreetView } from "@/components/saved-street-view";
 import { Wordmark } from "@/components/wordmark";
-import { ApiError, completeReview } from "@/lib/api";
-import { loadPlayerToken } from "@/lib/player";
-import type { ReviewItem } from "@/types/games";
+import { useGameEvents } from "@/hooks/use-game-events";
+import { ApiError, completeReview, moveReviewStep } from "@/lib/api";
+import { loadPlayerId, loadPlayerToken } from "@/lib/player";
+import type { GameStatus, ReviewItem } from "@/types/games";
 
-// Steps through the items in their order, starting with item 1.
-export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewItem[] }) {
+// Steps through the items in their order. While the game is in review the host
+// leads and everyone follows; afterwards everyone browses on their own.
+export function ReviewScreen(props: {
+  gameId: string;
+  items: ReviewItem[];
+  status: GameStatus;
+  step: number;
+  hostId: string | null;
+}) {
+  const { gameId, items, hostId } = props;
   const router = useRouter();
-  const [index, setIndex] = useState(0);
+  const synced = props.status === "REVIEW";
+  const [index, setIndex] = useState(synced ? props.step : 0);
+  // localStorage only exists in the browser; the server renders without a player.
+  const playerId = useSyncExternalStore(
+    noSubscribe,
+    () => loadPlayerId(gameId),
+    () => null,
+  );
+  const isHost = playerId !== null && playerId === hostId;
+  const canNavigate = !synced || isHost;
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const item = items[index];
   // ponytail: shows the first finding only; one view per player once games have several.
   const finding = item.findings[0];
+
+  // The host already shows the step it sent.
+  useGameEvents(gameId, {
+    "review:changed": (step) => {
+      if (!isHost) setIndex(step);
+    },
+  });
+
+  async function goTo(step: number) {
+    setIndex(step);
+    if (!synced) return;
+
+    const playerToken = loadPlayerToken(gameId);
+    if (!playerToken) return;
+    setError(null);
+    try {
+      await moveReviewStep(gameId, playerToken, step);
+    } catch {
+      setError("Could not show this item to the others. Please try again.");
+    }
+  }
 
   async function showResults() {
     const playerToken = loadPlayerToken(gameId);
@@ -97,17 +136,19 @@ export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewI
 
         {/* Mobile: dots on their own row above the buttons; desktop: dots between them. */}
         <nav aria-label="Review navigation" className="flex flex-wrap gap-3 md:flex-nowrap md:items-center md:justify-between md:gap-4">
-          <button
-            type="button"
-            onClick={() => setIndex(index - 1)}
-            disabled={index === 0}
-            className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] bg-surface font-semibold hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface md:flex-none md:pr-6 md:pl-[18px]"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="max-md:hidden">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            Previous
-          </button>
+          {canNavigate && (
+            <button
+              type="button"
+              onClick={() => goTo(index - 1)}
+              disabled={index === 0}
+              className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] bg-surface font-semibold hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface md:flex-none md:pr-6 md:pl-[18px]"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="max-md:hidden">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+          )}
           <div className="order-first flex w-full justify-center gap-0.5 md:order-none md:w-auto md:gap-1">
             {items.map((dot, dotIndex) => {
               const found = dot.findings.length > 0;
@@ -117,7 +158,8 @@ export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewI
                   type="button"
                   aria-label={`Item ${dotIndex + 1}: ${dot.text}, ${found ? "found" : "not found"}`}
                   aria-current={dotIndex === index ? "step" : undefined}
-                  onClick={() => setIndex(dotIndex)}
+                  onClick={() => goTo(dotIndex)}
+                  disabled={!canNavigate}
                   className="flex size-11 items-center justify-center md:size-8"
                 >
                   <span
@@ -127,10 +169,14 @@ export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewI
               );
             })}
           </div>
-          {index < items.length - 1 ? (
+          {!canNavigate ? (
+            <p className="flex h-13 w-full items-center justify-center font-semibold text-muted md:w-auto">
+              The host moves through the items
+            </p>
+          ) : index < items.length - 1 ? (
             <button
               type="button"
-              onClick={() => setIndex(index + 1)}
+              onClick={() => goTo(index + 1)}
               className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover md:flex-none md:pr-[18px] md:pl-6"
             >
               Next
@@ -171,4 +217,9 @@ function completeErrorMessage(error: unknown): string {
     return "Only the host can finish the review.";
   }
   return "Could not finish the review. Please try again.";
+}
+
+// The stored player never changes while the review is open.
+function noSubscribe(): () => void {
+  return () => {};
 }
