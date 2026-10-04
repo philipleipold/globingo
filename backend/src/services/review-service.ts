@@ -41,6 +41,7 @@ export async function completeReview(gameId: string, playerToken: string): Promi
   if (!(await setGameFinished(db, gameId))) {
     throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be completed.");
   }
+  emitToGame(gameId, "game:finished");
 }
 
 // Only the host moves the review, so every player sees the same item.

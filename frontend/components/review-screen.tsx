@@ -41,6 +41,7 @@ export function ReviewScreen(props: {
     "review:changed": (step) => {
       if (!isHost) setIndex(step);
     },
+    "game:finished": () => router.push(`/games/${gameId}/results`),
   });
 
   async function goTo(step: number) {
@@ -83,14 +84,16 @@ export function ReviewScreen(props: {
     <div className="flex h-dvh flex-col gap-4 px-4 pb-6 md:gap-5 md:px-10 md:pb-8">
       <header className="flex h-16 shrink-0 items-center justify-between md:h-[72px]">
         <Wordmark className="text-xl leading-6 tracking-[-0.02em] md:text-[22px] md:leading-7" />
-        <button
-          type="button"
-          onClick={showResults}
-          disabled={finishing}
-          className="px-1 py-3 text-[15px] font-semibold text-muted hover:text-foreground disabled:opacity-40"
-        >
-          Skip<span className="max-md:hidden"> to results</span>
-        </button>
+        {canNavigate && (
+          <button
+            type="button"
+            onClick={showResults}
+            disabled={finishing}
+            className="px-1 py-3 text-[15px] font-semibold text-muted hover:text-foreground disabled:opacity-40"
+          >
+            Skip<span className="max-md:hidden"> to results</span>
+          </button>
+        )}
       </header>
 
       <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-4 md:gap-5 md:pt-2">
@@ -171,7 +174,9 @@ export function ReviewScreen(props: {
           </div>
           {!canNavigate ? (
             <p className="flex h-13 w-full items-center justify-center font-semibold text-muted md:w-auto">
-              The host moves through the items
+              {index < items.length - 1
+                ? "Waiting for the host to continue…"
+                : "Waiting for the host to show the results…"}
             </p>
           ) : index < items.length - 1 ? (
             <button
