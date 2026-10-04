@@ -1,4 +1,4 @@
-import { db } from "../db/index.js";
+import { db, type Executor } from "../db/index.js";
 import {
   findBingoItemsByGame,
   insertBingoItems,
@@ -7,16 +7,25 @@ import {
   findGameById,
   insertGame,
   setGameHost,
+  setGameInReview,
   setGameStarted,
 } from "../db/queries/games.js";
 import { insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
-import type { CreateGameResult, Game } from "../types/games.js";
+import type {
+  CreateGameResult,
+  Game,
+  GameStatus,
+  RoundState,
+} from "../types/games.js";
 
 // The game starts in LOBBY; the creating player becomes the host.
-export async function createGame(items: string[]): Promise<CreateGameResult> {
+export async function createGame(
+  items: string[],
+  roundMinutes: number | null,
+): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
-    const gameId = await insertGame(tx);
+    const gameId = await insertGame(tx, roundMinutes);
     const playerId = await insertPlayer(tx, gameId);
     await setGameHost(tx, gameId, playerId);
     await insertBingoItems(tx, gameId, items);
@@ -28,8 +37,41 @@ export async function getGame(gameId: string): Promise<Game> {
   const game = await findGameById(db, gameId);
   if (!game) throw gameNotFound();
 
+  const status = await endRoundIfExpired(db, gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
-  return { id: game.id, status: game.status, items };
+  return { id: game.id, status, remainingMs: remainingMs(game), items };
+}
+
+// Null while the game has not started or when the round has no timer.
+export function roundEndsAt(
+  game: Pick<RoundState, "startedAt" | "roundMinutes">,
+): Date | null {
+  if (!game.startedAt || !game.roundMinutes) return null;
+  return new Date(game.startedAt.getTime() + game.roundMinutes * 60_000);
+}
+
+// Sent instead of the end time, so the browser counts down without relying on its own clock.
+function remainingMs(game: RoundState): number | null {
+  const endsAt = roundEndsAt(game);
+  if (!endsAt) return null;
+  return Math.max(0, endsAt.getTime() - Date.now());
+}
+
+// The one rule for the timer: a running round is over once its end has passed.
+export function isRoundExpired(game: RoundState): boolean {
+  const endsAt = roundEndsAt(game);
+  return game.status === "PLAYING" && endsAt !== null && endsAt <= new Date();
+}
+
+// Nothing runs when the time is up, so the next access saves the end of the round.
+export async function endRoundIfExpired(
+  executor: Executor,
+  gameId: string,
+  game: RoundState,
+): Promise<GameStatus> {
+  if (!isRoundExpired(game)) return game.status;
+  await setGameInReview(executor, gameId);
+  return "REVIEW";
 }
 
 // ponytail: read-check-update without a lock; two concurrent starts both set PLAYING, which is harmless.

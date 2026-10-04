@@ -10,6 +10,8 @@ export type BingoItem = {
 export type Game = {
   id: string;
   status: GameStatus;
+  // Null when the round has no timer or has not started.
+  remainingMs: number | null;
   items: BingoItem[];
 };
 

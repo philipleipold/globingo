@@ -7,6 +7,9 @@ import { savePlayerId } from "@/lib/player";
 
 const MAX_ITEMS = 10;
 const DEFAULT_ITEMS = 5;
+// Same limits as the backend.
+const MAX_MINUTES = 120;
+const DEFAULT_MINUTES = "10";
 
 // Stable ids keep focus and input state on the right row when one is removed.
 type Item = { id: number; text: string };
@@ -18,6 +21,8 @@ export function StartForm() {
     Array.from({ length: DEFAULT_ITEMS }, (_, id) => ({ id, text: "" })),
   );
   const [addedId, setAddedId] = useState<number | null>(null);
+  const [timerOn, setTimerOn] = useState(false);
+  const [minutes, setMinutes] = useState(DEFAULT_MINUTES);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +31,12 @@ export function StartForm() {
   const hasDuplicates =
     new Set(trimmed.filter(Boolean).map((item) => item.toLowerCase())).size <
     filled;
-  const ready = filled === items.length && !hasDuplicates;
+  const itemsReady = filled === items.length && !hasDuplicates;
+  const roundMinutes = Number(minutes);
+  const timerInvalid =
+    timerOn &&
+    !(Number.isInteger(roundMinutes) && roundMinutes >= 1 && roundMinutes <= MAX_MINUTES);
+  const ready = itemsReady && !timerInvalid;
 
   function setText(id: number, text: string) {
     setItems(items.map((item) => (item.id === id ? { ...item, text } : item)));
@@ -49,7 +59,7 @@ export function StartForm() {
     setSubmitting(true);
     setError(null);
     try {
-      const { gameId, playerId } = await createGame(trimmed);
+      const { gameId, playerId } = await createGame(trimmed, timerOn ? roundMinutes : null);
       savePlayerId(gameId, playerId);
       // No lobby page yet: the host starts the game right away.
       await startGame(gameId, playerId);
@@ -127,6 +137,32 @@ export function StartForm() {
         </div>
       </section>
 
+      <section className="flex min-h-15 items-center gap-3 rounded-3xl border bg-surface py-2 pr-2 pl-4 sm:pl-6">
+        <label className="flex min-h-11 flex-1 items-center gap-3 font-bold">
+          <input
+            type="checkbox"
+            checked={timerOn}
+            onChange={(event) => setTimerOn(event.target.checked)}
+            className="size-5 accent-primary"
+          />
+          Time limit
+        </label>
+        {timerOn && (
+          <label className="flex h-11 items-center gap-1.5 rounded-2xl border-[1.5px] bg-background pr-3.5 pl-2 focus-within:border-primary">
+            <input
+              inputMode="numeric"
+              maxLength={3}
+              autoComplete="off"
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+              aria-label="Time limit in minutes"
+              className="w-12 bg-transparent text-right font-semibold outline-none"
+            />
+            <span className="text-sm font-semibold text-muted">min</span>
+          </label>
+        )}
+      </section>
+
       <div className="mt-auto flex flex-col gap-3 sm:mt-0">
         <button
           type="submit"
@@ -140,7 +176,13 @@ export function StartForm() {
             </Icon>
           )}
         </button>
-        <Hint error={error} hasDuplicates={hasDuplicates} ready={ready} count={items.length} />
+        <Hint
+          error={error}
+          hasDuplicates={hasDuplicates}
+          itemsReady={itemsReady}
+          timerInvalid={timerInvalid}
+          count={items.length}
+        />
       </div>
     </form>
   );
@@ -149,18 +191,21 @@ export function StartForm() {
 function Hint(props: {
   error: string | null;
   hasDuplicates: boolean;
-  ready: boolean;
+  itemsReady: boolean;
+  timerInvalid: boolean;
   count: number;
 }) {
   const text = props.error
     ? props.error
     : props.hasDuplicates
       ? "Each item can only be used once."
-      : props.ready
-        ? null
-        : props.count === 1
+      : !props.itemsReady
+        ? props.count === 1
           ? "Fill in the item to start."
-          : `Fill in all ${props.count} items to start.`;
+          : `Fill in all ${props.count} items to start.`
+        : props.timerInvalid
+          ? `Choose a time limit of 1 to ${MAX_MINUTES} minutes.`
+          : null;
   if (!text) return null;
 
   return (

@@ -20,14 +20,25 @@ export const gameStatus = pgEnum("game_status", [
   "FINISHED",
 ]);
 
-export const games = pgTable("games", {
-  id: uuid().primaryKey().defaultRandom(),
-  status: gameStatus().notNull().default("LOBBY"),
-  // Nullable because the game row is inserted before its first player.
-  hostPlayerId: uuid().references((): AnyPgColumn => players.id),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  startedAt: timestamp({ withTimezone: true }),
-});
+export const games = pgTable(
+  "games",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    status: gameStatus().notNull().default("LOBBY"),
+    // Nullable because the game row is inserted before its first player.
+    hostPlayerId: uuid().references((): AnyPgColumn => players.id),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp({ withTimezone: true }),
+    // Null for rounds without a timer; the round ends at startedAt + roundMinutes.
+    roundMinutes: smallint(),
+  },
+  (table) => [
+    check(
+      "games_round_minutes_range",
+      sql`${table.roundMinutes} between 1 and 120`,
+    ),
+  ],
+);
 
 export const players = pgTable("players", {
   id: uuid().primaryKey().defaultRandom(),

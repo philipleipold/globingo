@@ -3,8 +3,14 @@ import type { Executor } from "../index.js";
 import { games } from "../schema.js";
 
 // insert ... returning of a single row always yields exactly one row
-export async function insertGame(db: Executor): Promise<string> {
-  const [game] = await db.insert(games).values({}).returning({ id: games.id });
+export async function insertGame(
+  db: Executor,
+  roundMinutes: number | null,
+): Promise<string> {
+  const [game] = await db
+    .insert(games)
+    .values({ roundMinutes })
+    .returning({ id: games.id });
   return game!.id;
 }
 
@@ -25,6 +31,8 @@ export async function findGameById(db: Executor, gameId: string) {
       id: games.id,
       status: games.status,
       hostPlayerId: games.hostPlayerId,
+      startedAt: games.startedAt,
+      roundMinutes: games.roundMinutes,
     })
     .from(games)
     .where(eq(games.id, gameId));
@@ -44,13 +52,18 @@ export async function setGameStarted(
 // Locks the game row until the transaction ends, so changes to one game run one after another.
 export async function lockGame(db: Executor, gameId: string) {
   const [game] = await db
-    .select({ status: games.status })
+    .select({
+      status: games.status,
+      startedAt: games.startedAt,
+      roundMinutes: games.roundMinutes,
+    })
     .from(games)
     .where(eq(games.id, gameId))
     .for("update");
   return game;
 }
 
+// Only moves a running game, so it never overwrites a finished one.
 export async function setGameInReview(
   db: Executor,
   gameId: string,
@@ -58,7 +71,7 @@ export async function setGameInReview(
   await db
     .update(games)
     .set({ status: "REVIEW" })
-    .where(eq(games.id, gameId));
+    .where(and(eq(games.id, gameId), eq(games.status, "PLAYING")));
 }
 
 // Returns undefined unless the game was in REVIEW, so it finishes only once.

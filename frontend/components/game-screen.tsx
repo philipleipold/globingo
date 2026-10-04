@@ -9,8 +9,13 @@ import { loadPlayerId } from "@/lib/player";
 import type { BingoItem, GameStatus } from "@/types/games";
 
 // Holds which items the player has found, shared by the map and the board.
-export function GameScreen(props: { gameId: string; status: GameStatus; items: BingoItem[] }) {
-  const { gameId, items } = props;
+export function GameScreen(props: {
+  gameId: string;
+  status: GameStatus;
+  remainingMs: number | null;
+  items: BingoItem[];
+}) {
+  const { gameId, remainingMs, items } = props;
   const [foundIds, setFoundIds] = useState<string[]>([]);
   // Also set when a save is rejected because another player already ended the round.
   const [roundEnded, setRoundEnded] = useState(
@@ -36,6 +41,13 @@ export function GameScreen(props: { gameId: string; status: GameStatus; items: B
     };
   }, [gameId]);
 
+  // The review page asks the server, which ends the round once the time is up.
+  useEffect(() => {
+    if (remainingMs === null) return;
+    const timeout = setTimeout(() => setRoundEnded(true), remainingMs);
+    return () => clearTimeout(timeout);
+  }, [remainingMs]);
+
   // Rendering throws so the route's error.tsx shows its retry screen.
   if (loadError) throw loadError;
 
@@ -60,7 +72,7 @@ export function GameScreen(props: { gameId: string; status: GameStatus; items: B
           onRoundOver={() => setRoundEnded(true)}
         />
       </main>
-      <BingoBoard items={items} foundIds={foundIds} />
+      <BingoBoard items={items} foundIds={foundIds} remainingMs={remainingMs} />
     </div>
   );
 }
