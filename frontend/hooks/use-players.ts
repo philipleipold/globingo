@@ -8,8 +8,11 @@ type PlayerEvents = Pick<
   "player:joined" | "player:connected" | "player:disconnected"
 >;
 
-// Keeps the player list current; pass the events on to useGameEvents.
-export function usePlayers(initial: Player[]): [Player[], PlayerEvents] {
+// Keeps the player list current; pass the events on to useGameEvents
+// and the list of a freshly loaded game to setPlayers.
+export function usePlayers(
+  initial: Player[],
+): [Player[], PlayerEvents, (players: Player[]) => void] {
   const [players, setPlayers] = useState(initial);
 
   function setConnected(playerId: string, connected: boolean) {
@@ -26,5 +29,6 @@ export function usePlayers(initial: Player[]): [Player[], PlayerEvents] {
       "player:connected": (playerId) => setConnected(playerId, true),
       "player:disconnected": (playerId) => setConnected(playerId, false),
     },
+    setPlayers,
   ];
 }

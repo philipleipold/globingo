@@ -18,5 +18,5 @@ export type ServerToClientEvents = {
 
 export type ClientToServerEvents = {
   // Players send their token so the server knows they are connected.
-  "game:join": (gameId: string, playerToken?: string | null) => void;
+  "game:join": (gameId: string, playerToken: string | null, joined: () => void) => void;
 };

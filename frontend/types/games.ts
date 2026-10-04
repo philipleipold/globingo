@@ -65,5 +65,5 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
-  "game:join": (gameId: string, playerToken?: string | null) => void;
+  "game:join": (gameId: string, playerToken: string | null, joined: () => void) => void;
 };

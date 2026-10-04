@@ -27,21 +27,27 @@ export function initSockets(server: GameServer): void {
       presence = undefined;
     };
 
-    socket.on("game:join", async (gameId, playerToken) => {
-      const parsed = joinArgs.safeParse({ gameId, playerToken });
-      if (!parsed.success) return;
-      socket.join(room(parsed.data.gameId));
-      if (!parsed.data.playerToken || presence?.gameId === parsed.data.gameId) return;
-
+    const track = async (gameId: string, playerToken: string) => {
       leave();
       try {
-        const playerId = await connectPlayer(parsed.data.gameId, parsed.data.playerToken, socket.id);
-        if (playerId) presence = { gameId: parsed.data.gameId, playerId };
+        const playerId = await connectPlayer(gameId, playerToken, socket.id);
+        if (playerId) presence = { gameId, playerId };
       } catch (error) {
         console.error("Could not track the connection", error);
       }
       // Closed while the token was checked.
       if (socket.disconnected) leave();
+    };
+
+    // Acknowledged once the room is joined, so the client can reload what it missed.
+    socket.on("game:join", async (gameId, playerToken, joined) => {
+      const parsed = joinArgs.safeParse({ gameId, playerToken });
+      if (!parsed.success) return;
+      socket.join(room(parsed.data.gameId));
+      if (parsed.data.playerToken && presence?.gameId !== parsed.data.gameId) {
+        await track(parsed.data.gameId, parsed.data.playerToken);
+      }
+      if (typeof joined === "function") joined();
     });
     socket.on("disconnect", leave);
   });

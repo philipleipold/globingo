@@ -43,7 +43,9 @@ export function GameScreen(props: {
   }, [gameId]);
 
   // Someone found every item or the time ran out on the server.
-  useGameEvents(gameId, { "review:started": () => setRoundEnded(true) });
+  useGameEvents(gameId, { "review:started": () => setRoundEnded(true) }, (game) => {
+    if (game.status !== "PLAYING") setRoundEnded(true);
+  });
 
   // The review page asks the server, which ends the round once the time is up.
   useEffect(() => {

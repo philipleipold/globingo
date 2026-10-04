@@ -22,7 +22,7 @@ export function ReviewScreen(props: {
   players: Player[];
 }) {
   const { gameId, items } = props;
-  const [players, playerEvents] = usePlayers(props.players);
+  const [players, playerEvents, setPlayers] = usePlayers(props.players);
   const router = useRouter();
   const synced = props.status === "REVIEW";
   const [step, setStep] = useState(synced ? props.step : 0);
@@ -40,13 +40,23 @@ export function ReviewScreen(props: {
   const finding = item.findings.find((finding) => finding.playerId === shown?.id);
 
   // The host already shows the step it sent.
-  useGameEvents(gameId, {
-    ...playerEvents,
-    "review:changed": (step) => {
-      if (!isHost) setStep(step);
+  useGameEvents(
+    gameId,
+    {
+      ...playerEvents,
+      "review:changed": (step) => {
+        if (!isHost) setStep(step);
+      },
+      "game:finished": () => router.push(`/games/${gameId}/results`),
     },
-    "game:finished": () => router.push(`/games/${gameId}/results`),
-  });
+    (game) => {
+      setPlayers(game.players);
+      // Browsing alone after the review keeps the own position.
+      if (!synced) return;
+      if (game.status === "FINISHED") router.push(`/games/${gameId}/results`);
+      else setStep(game.reviewStep);
+    },
+  );
 
   async function goTo(step: number) {
     setStep(step);

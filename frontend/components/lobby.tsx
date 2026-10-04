@@ -15,17 +15,20 @@ const MAX_PLAYERS = 8;
 export function Lobby(props: { gameId: string; code: string; players: Player[] }) {
   const { gameId, code } = props;
   const router = useRouter();
-  const [players, playerEvents] = usePlayers(props.players);
+  const [players, playerEvents, setPlayers] = usePlayers(props.players);
   const playerId = usePlayerId(gameId);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // ponytail: a join between page load and joining the room is missed until a reload; reloading the state on connect comes with PLGEO-104.
-  useGameEvents(gameId, {
-    ...playerEvents,
-    // The server now says PLAYING, so the page renders the game.
-    "game:started": () => router.refresh(),
-  });
+  useGameEvents(
+    gameId,
+    {
+      ...playerEvents,
+      // The server now says PLAYING, so the page renders the game.
+      "game:started": () => router.refresh(),
+    },
+    (game) => (game.status === "LOBBY" ? setPlayers(game.players) : router.refresh()),
+  );
 
   useEffect(() => {
     if (!copied) return;
