@@ -1,5 +1,6 @@
 import type {
   CreateGameResult,
+  JoinGameResult,
   Finding,
   Game,
   ReviewItem,
@@ -99,4 +100,18 @@ export function completeReview(gameId: string, playerToken: string): Promise<voi
     method: "POST",
     headers: playerHeaders(playerToken),
   });
+}
+
+export function joinGame(gameId: string, name: string): Promise<JoinGameResult> {
+  return request(`/api/games/${gameId}/players`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function getGameIdByCode(code: string): Promise<string> {
+  const { gameId } = await request<{ gameId: string }>(
+    `/api/games/code/${encodeURIComponent(code)}`,
+  );
+  return gameId;
 }

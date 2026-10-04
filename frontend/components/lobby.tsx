@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SettingsForm } from "@/components/settings-form";
 import { Wordmark } from "@/components/wordmark";
@@ -53,7 +54,9 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
           <p className="text-muted sm:text-[17px] sm:leading-[26px]">
             {isHost
               ? "Share the code, set up the round, then start when everyone is in."
-              : "You are in. The host starts the game when everyone is here."}
+              : playerId
+                ? "You are in. The host starts the game when everyone is here."
+                : "Join to play along. The host starts the game when everyone is here."}
           </p>
         </div>
 
@@ -113,6 +116,14 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
 
         {isHost ? (
           <SettingsForm gameId={gameId} />
+        ) : !playerId ? (
+          // Opened in a browser that is not part of the game yet.
+          <Link
+            href={`/games/${gameId}/join`}
+            className="mt-auto flex h-14 items-center justify-center rounded-full bg-primary text-[17px] font-bold text-on-primary hover:bg-primary-hover sm:mt-0"
+          >
+            Join game
+          </Link>
         ) : (
           <p className="mt-auto flex h-14 items-center justify-center rounded-full border bg-surface font-semibold text-muted sm:mt-0">
             Waiting for the host to start…

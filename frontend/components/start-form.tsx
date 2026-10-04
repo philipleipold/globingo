@@ -3,11 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
+import { NameField } from "@/components/name-field";
 import { createGame } from "@/lib/api";
 import { savePlayer } from "@/lib/player";
-
-// Same limit as the backend.
-const MAX_NAME = 20;
 
 // Creates the game; items and timer are set up in the lobby.
 export function StartForm() {
@@ -40,20 +38,7 @@ export function StartForm() {
       onSubmit={handleSubmit}
       className="flex flex-1 flex-col gap-6 sm:flex-none sm:gap-8"
     >
-      <section className="flex min-h-15 items-center gap-3 rounded-3xl border bg-surface py-2 pr-2 pl-4 sm:pl-6">
-        <label htmlFor="player-name" className="shrink-0 font-bold">
-          Your name
-        </label>
-        <input
-          id="player-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Shown to other players"
-          maxLength={MAX_NAME}
-          autoComplete="nickname"
-          className="h-11 min-w-0 flex-1 rounded-2xl border-[1.5px] bg-background px-3.5 font-medium outline-none placeholder:text-muted/80 focus:border-primary"
-        />
-      </section>
+      <NameField value={name} onChange={setName} />
 
       <div className="mt-auto flex flex-col gap-3 sm:mt-0">
         <button
