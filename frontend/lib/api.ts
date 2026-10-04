@@ -54,6 +54,11 @@ export function startGame(gameId: string, playerId: string): Promise<void> {
   });
 }
 
+// Only the requesting player's own findings.
+export function getFindings(gameId: string, playerId: string): Promise<Finding[]> {
+  return request(`/api/games/${gameId}/findings?playerId=${encodeURIComponent(playerId)}`);
+}
+
 export function submitFinding(
   gameId: string,
   playerId: string,

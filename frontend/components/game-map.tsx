@@ -9,14 +9,18 @@ import { loadPlayerId } from "@/lib/player";
 import { readStreetView } from "@/lib/street-view";
 import type { BingoItem } from "@/types/games";
 
-export function GameMap({ gameId, items }: { gameId: string; items: BingoItem[] }) {
+export function GameMap(props: {
+  gameId: string;
+  items: BingoItem[];
+  foundIds: string[];
+  onFound: (itemId: string) => void;
+}) {
+  const { gameId, items, foundIds } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const panoramaRef = useRef<google.maps.StreetViewPanorama | null>(null);
   const [failed, setFailed] = useState(false);
   const [inStreetView, setInStreetView] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // Found items stay local until PLGEO-45 loads them from the backend.
-  const [foundIds, setFoundIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -129,7 +133,7 @@ export function GameMap({ gameId, items }: { gameId: string; items: BingoItem[] 
   }
 
   function markFound(item: BingoItem) {
-    setFoundIds((ids) => [...ids, item.id]);
+    props.onFound(item.id);
     setPickerOpen(false);
   }
 
