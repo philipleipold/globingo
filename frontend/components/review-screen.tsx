@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { SavedStreetView } from "@/components/saved-street-view";
 import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
+import { usePlayerId } from "@/hooks/use-player-id";
 import { ApiError, completeReview, moveReviewStep } from "@/lib/api";
-import { loadPlayerId, loadPlayerToken } from "@/lib/player";
+import { loadPlayerToken } from "@/lib/player";
 import type { GameStatus, Player, ReviewItem } from "@/types/games";
 
 // Steps through the items in their order and, per item, through every player's view.
@@ -23,12 +24,7 @@ export function ReviewScreen(props: {
   const router = useRouter();
   const synced = props.status === "REVIEW";
   const [step, setStep] = useState(synced ? props.step : 0);
-  // localStorage only exists in the browser; the server renders without a player.
-  const playerId = useSyncExternalStore(
-    noSubscribe,
-    () => loadPlayerId(gameId),
-    () => null,
-  );
+  const playerId = usePlayerId(gameId);
   const isHost = players.some((player) => player.id === playerId && player.isHost);
   const canNavigate = !synced || isHost;
   const [finishing, setFinishing] = useState(false);
@@ -260,9 +256,4 @@ function completeErrorMessage(error: unknown): string {
     return "Only the host can finish the review.";
   }
   return "Could not finish the review. Please try again.";
-}
-
-// The stored player never changes while the review is open.
-function noSubscribe(): () => void {
-  return () => {};
 }
