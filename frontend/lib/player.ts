@@ -8,7 +8,11 @@ function idKey(gameId: string): string {
   return `geobingo:player:${gameId}`;
 }
 
+// Only the newest game is kept, so the entries of old games do not pile up.
 export function savePlayer(gameId: string, player: { playerId: string; playerToken: string }): void {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("geobingo:")) localStorage.removeItem(key);
+  }
   localStorage.setItem(tokenKey(gameId), player.playerToken);
   localStorage.setItem(idKey(gameId), player.playerId);
 }

@@ -1,12 +1,22 @@
 import { notFound, redirect } from "next/navigation";
 import { ReviewScreen } from "@/components/review-screen";
-import { ApiError, getReview } from "@/lib/api";
+import { ApiError, getGame, getReview } from "@/lib/api";
 
 export default async function ReviewPage(props: PageProps<"/games/[gameId]/review">) {
   const { gameId } = await props.params;
   const items = await loadReview(gameId);
+  // After the review, since loading the review saves an expired round.
+  const game = await getGame(gameId);
 
-  return <ReviewScreen gameId={gameId} items={items} />;
+  return (
+    <ReviewScreen
+      gameId={gameId}
+      items={items}
+      status={game.status}
+      step={game.reviewStep}
+      players={game.players}
+    />
+  );
 }
 
 async function loadReview(gameId: string) {

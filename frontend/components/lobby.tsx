@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { SettingsForm } from "@/components/settings-form";
 import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
-import { loadPlayerId } from "@/lib/player";
+import { usePlayerId } from "@/hooks/use-player-id";
 import type { Player } from "@/types/games";
 
 const MAX_PLAYERS = 8;
@@ -15,12 +15,7 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
   const { gameId, code } = props;
   const router = useRouter();
   const [players, setPlayers] = useState(props.players);
-  // localStorage only exists in the browser; the server renders without a player.
-  const playerId = useSyncExternalStore(
-    noSubscribe,
-    () => loadPlayerId(gameId),
-    () => null,
-  );
+  const playerId = usePlayerId(gameId);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -141,9 +136,4 @@ export function Lobby(props: { gameId: string; code: string; players: Player[] }
       </div>
     </main>
   );
-}
-
-// The stored player never changes while the lobby is open.
-function noSubscribe(): () => void {
-  return () => {};
 }
