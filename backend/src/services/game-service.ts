@@ -39,7 +39,7 @@ export async function getGame(gameId: string): Promise<Game> {
 
   const status = await endRoundIfExpired(db, gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
-  return { id: game.id, status, endsAt: roundEndsAt(game), items };
+  return { id: game.id, status, remainingMs: remainingMs(game), items };
 }
 
 // Null while the game has not started or when the round has no timer.
@@ -48,6 +48,13 @@ export function roundEndsAt(
 ): Date | null {
   if (!game.startedAt || !game.roundMinutes) return null;
   return new Date(game.startedAt.getTime() + game.roundMinutes * 60_000);
+}
+
+// Sent instead of the end time, so the browser counts down without relying on its own clock.
+function remainingMs(game: RoundState): number | null {
+  const endsAt = roundEndsAt(game);
+  if (!endsAt) return null;
+  return Math.max(0, endsAt.getTime() - Date.now());
 }
 
 // The one rule for the timer: a running round is over once its end has passed.

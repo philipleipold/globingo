@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { RoundTimer } from "@/components/round-timer";
 import { Wordmark } from "@/components/wordmark";
 import type { BingoItem } from "@/types/games";
 
 // Sidebar on desktop, bottom sheet with a collapsible list on mobile.
-export function BingoBoard({ items, foundIds }: { items: BingoItem[]; foundIds: string[] }) {
+export function BingoBoard({
+  items,
+  foundIds,
+  remainingMs,
+}: {
+  items: BingoItem[];
+  foundIds: string[];
+  remainingMs: number | null;
+}) {
   const found = foundIds.length;
   const [expanded, setExpanded] = useState(false);
 
@@ -36,8 +45,9 @@ export function BingoBoard({ items, foundIds }: { items: BingoItem[]; foundIds: 
         aria-expanded={expanded}
         className="flex flex-col gap-2.5 px-5 pt-4 pb-3 text-left md:hidden"
       >
-        <span className="flex w-full items-center justify-between">
-          {count}
+        <span className="flex w-full items-center gap-3">
+          <span className="flex-1">{count}</span>
+          {remainingMs !== null && <RoundTimer remainingMs={remainingMs} />}
           <span className="flex items-center gap-1 text-sm font-semibold text-muted">
             {expanded ? "Hide list" : "Show list"}
             <svg
@@ -60,7 +70,10 @@ export function BingoBoard({ items, foundIds }: { items: BingoItem[]; foundIds: 
       </button>
 
       <div className="flex flex-col gap-6 px-6 pt-6 pb-5 max-md:hidden">
-        <Wordmark className="text-2xl leading-7 tracking-[-0.02em]" />
+        <div className="flex items-center justify-between">
+          <Wordmark className="text-2xl leading-7 tracking-[-0.02em]" />
+          {remainingMs !== null && <RoundTimer remainingMs={remainingMs} />}
+        </div>
         <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between">
             <span className="text-sm font-semibold text-muted">Your bingo</span>
