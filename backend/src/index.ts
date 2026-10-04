@@ -8,6 +8,7 @@ import { findingsRouter } from "./routes/findings.js";
 import { gamesRouter } from "./routes/games.js";
 import { playersRouter } from "./routes/players.js";
 import { reviewRouter } from "./routes/review.js";
+import { initSockets } from "./sockets/index.js";
 
 const port = Number(process.env.PORT ?? 4000);
 const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
@@ -32,11 +33,7 @@ app.use("/api/games/:gameId/review", reviewRouter);
 app.use(errorHandler);
 
 const httpServer = createServer(app);
-const io = new Server(httpServer, { cors: { origin: frontendUrl } });
-
-io.on("connection", (socket) => {
-  console.log(`socket connected: ${socket.id}`);
-});
+initSockets(new Server(httpServer, { cors: { origin: frontendUrl } }));
 
 httpServer.listen(port, () => {
   console.log(`backend listening on http://localhost:${port}`);
