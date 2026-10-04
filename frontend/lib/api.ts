@@ -37,10 +37,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-export function createGame(items: string[]): Promise<CreateGameResult> {
+// roundMinutes is null for a round without a time limit.
+export function createGame(
+  items: string[],
+  roundMinutes: number | null,
+): Promise<CreateGameResult> {
   return request("/api/games", {
     method: "POST",
-    body: JSON.stringify({ items }),
+    body: JSON.stringify({ items, roundMinutes }),
   });
 }
 
