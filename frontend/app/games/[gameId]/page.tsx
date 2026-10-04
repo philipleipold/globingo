@@ -6,7 +6,7 @@ export default async function GamePage(props: PageProps<"/games/[gameId]">) {
   const { gameId } = await props.params;
   const game = await loadGame(gameId);
 
-  return <GameScreen gameId={game.id} items={game.items} />;
+  return <GameScreen gameId={game.id} status={game.status} items={game.items} />;
 }
 
 async function loadGame(gameId: string) {

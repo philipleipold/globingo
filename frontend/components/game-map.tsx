@@ -14,6 +14,7 @@ export function GameMap(props: {
   items: BingoItem[];
   foundIds: string[];
   onFound: (itemId: string) => void;
+  onRoundOver: () => void;
 }) {
   const { gameId, items, foundIds } = props;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -124,6 +125,8 @@ export function GameMap(props: {
       if (error instanceof ApiError && error.code === "FINDING_EXISTS") {
         setToast(`“${item.text}” was already saved`);
         markFound(item);
+      } else if (error instanceof ApiError && error.code === "GAME_NOT_PLAYING") {
+        props.onRoundOver();
       } else {
         setSaveError(saveErrorMessage(error));
       }
@@ -228,9 +231,6 @@ export function GameMap(props: {
 }
 
 function saveErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.code === "GAME_NOT_PLAYING") {
-    return "The game is no longer running.";
-  }
   if (error instanceof ApiError && error.code === "NOT_A_PLAYER") {
     return "You are not a player in this game.";
   }
