@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { playerName } from "./players.js";
 
 export const createGameBody = z.object({
+  // The host's name.
+  name: playerName,
   items: z
     .array(z.string().trim().min(1).max(60))
     .min(1)
@@ -16,4 +19,7 @@ export const createGameBody = z.object({
 
 export const gameParams = z.object({ gameId: z.uuid() });
 
-export const startGameBody = z.object({ playerId: z.uuid() });
+// Accepts lower case, so a code read out loud can be typed in any case.
+export const codeParams = z.object({
+  code: z.string().trim().toUpperCase().length(5),
+});

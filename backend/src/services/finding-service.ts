@@ -1,4 +1,4 @@
-import { db, type Executor } from "../db/index.js";
+import { db } from "../db/index.js";
 import {
   findBingoItemsByGame,
   isBingoItemInGame,
@@ -9,22 +9,22 @@ import {
   lockGame,
   setGameInReview,
 } from "../db/queries/games.js";
-import { isPlayerInGame } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { Finding, FindingInput } from "../types/findings.js";
 import { isRoundExpired } from "./game-service.js";
+import { requirePlayer } from "./player-service.js";
 
 // Finding the last item ends the round for everyone.
 export async function submitFinding(
   gameId: string,
-  playerId: string,
+  playerToken: string,
   input: FindingInput,
 ): Promise<Finding> {
   return db.transaction(async (tx) => {
     // The lock keeps findings out once another player has ended the round.
     const game = await lockGame(tx, gameId);
     if (!game) throw gameNotFound();
-    await assertPlayerInGame(tx, gameId, playerId);
+    const playerId = await requirePlayer(tx, gameId, playerToken);
     // An expired round is not saved here: the error rolls the transaction back, the next load saves it.
     if (game.status !== "PLAYING" || isRoundExpired(game)) {
       throw new AppError(409, "GAME_NOT_PLAYING", "Findings can only be submitted while the game is running.");
@@ -49,19 +49,9 @@ export async function submitFinding(
 // Only the player's own findings: others stay hidden until the review.
 export async function getOwnFindings(
   gameId: string,
-  playerId: string,
+  playerToken: string,
 ): Promise<Finding[]> {
   if (!(await findGameById(db, gameId))) throw gameNotFound();
-  await assertPlayerInGame(db, gameId, playerId);
+  const playerId = await requirePlayer(db, gameId, playerToken);
   return findFindingsByPlayer(db, playerId);
-}
-
-async function assertPlayerInGame(
-  executor: Executor,
-  gameId: string,
-  playerId: string,
-): Promise<void> {
-  if (!(await isPlayerInGame(executor, gameId, playerId))) {
-    throw new AppError(403, "NOT_A_PLAYER", "You are not a player in this game.");
-  }
 }

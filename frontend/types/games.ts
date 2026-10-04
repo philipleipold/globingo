@@ -7,18 +7,28 @@ export type BingoItem = {
   position: number;
 };
 
+export type Player = {
+  id: string;
+  name: string;
+  isHost: boolean;
+};
+
 export type Game = {
   id: string;
+  code: string;
   status: GameStatus;
   // Null when the round has no timer or has not started.
   remainingMs: number | null;
   items: BingoItem[];
+  players: Player[];
 };
 
-export type CreateGameResult = {
-  gameId: string;
+export type JoinGameResult = {
   playerId: string;
+  playerToken: string;
 };
+
+export type CreateGameResult = JoinGameResult & { gameId: string };
 
 // The view a finding stores; see AGENTS.md for why there are no coordinates.
 export type StreetViewState = {

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { db, type Executor } from "../db/index.js";
 import {
   findBingoItemsByGame,
@@ -5,13 +6,15 @@ import {
 } from "../db/queries/bingo-items.js";
 import {
   findGameById,
+  findGameIdByCode,
   insertGame,
   setGameHost,
   setGameInReview,
   setGameStarted,
 } from "../db/queries/games.js";
-import { insertPlayer } from "../db/queries/players.js";
+import { findPlayersByGame, insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
+import { requirePlayer } from "./player-service.js";
 import type {
   CreateGameResult,
   Game,
@@ -21,15 +24,16 @@ import type {
 
 // The game starts in LOBBY; the creating player becomes the host.
 export async function createGame(
+  name: string,
   items: string[],
   roundMinutes: number | null,
 ): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
-    const gameId = await insertGame(tx, roundMinutes);
-    const playerId = await insertPlayer(tx, gameId);
-    await setGameHost(tx, gameId, playerId);
+    const gameId = await insertGameWithNewCode(tx, roundMinutes);
+    const player = await insertPlayer(tx, gameId, name);
+    await setGameHost(tx, gameId, player.id);
     await insertBingoItems(tx, gameId, items);
-    return { gameId, playerId };
+    return { gameId, playerId: player.id, playerToken: player.token };
   });
 }
 
@@ -39,7 +43,37 @@ export async function getGame(gameId: string): Promise<Game> {
 
   const status = await endRoundIfExpired(db, gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
-  return { id: game.id, status, remainingMs: remainingMs(game), items };
+  const players = await findPlayersByGame(db, gameId);
+  return {
+    id: game.id,
+    code: game.code,
+    status,
+    remainingMs: remainingMs(game),
+    items,
+    players: players.map((player) => ({ ...player, isHost: player.id === game.hostPlayerId })),
+  };
+}
+
+export async function getGameIdByCode(code: string): Promise<string> {
+  const gameId = await findGameIdByCode(db, code);
+  if (!gameId) throw gameNotFound();
+  return gameId;
+}
+
+// Without 0/O and 1/I, so codes are easy to read out and type.
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// The unique constraint decides; a taken code just gets a new draw.
+async function insertGameWithNewCode(
+  executor: Executor,
+  roundMinutes: number | null,
+): Promise<string> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+    const gameId = await insertGame(executor, code, roundMinutes);
+    if (gameId) return gameId;
+  }
+  throw new Error("Could not find a free game code.");
 }
 
 // Null while the game has not started or when the round has no timer.
@@ -75,10 +109,11 @@ export async function endRoundIfExpired(
 }
 
 // ponytail: read-check-update without a lock; two concurrent starts both set PLAYING, which is harmless.
-export async function startGame(gameId: string, playerId: string): Promise<void> {
+export async function startGame(gameId: string, playerToken: string): Promise<void> {
   const game = await findGameById(db, gameId);
   if (!game) throw gameNotFound();
 
+  const playerId = await requirePlayer(db, gameId, playerToken);
   if (game.hostPlayerId !== playerId) {
     throw new AppError(403, "NOT_HOST", "Only the host can start the game.");
   }

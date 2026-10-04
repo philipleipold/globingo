@@ -37,14 +37,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-// roundMinutes is null for a round without a time limit.
+// name is the host's name; roundMinutes is null for a round without a time limit.
 export function createGame(
+  name: string,
   items: string[],
   roundMinutes: number | null,
 ): Promise<CreateGameResult> {
   return request("/api/games", {
     method: "POST",
-    body: JSON.stringify({ items, roundMinutes }),
+    body: JSON.stringify({ name, items, roundMinutes }),
   });
 }
 
@@ -52,27 +53,35 @@ export function getGame(gameId: string): Promise<Game> {
   return request(`/api/games/${gameId}`);
 }
 
-export function startGame(gameId: string, playerId: string): Promise<void> {
+// Sent as a header, so the token never ends up in a URL.
+function playerHeaders(playerToken: string): HeadersInit {
+  return { "X-Player-Token": playerToken };
+}
+
+export function startGame(gameId: string, playerToken: string): Promise<void> {
   return request(`/api/games/${gameId}/start`, {
     method: "POST",
-    body: JSON.stringify({ playerId }),
+    headers: playerHeaders(playerToken),
   });
 }
 
 // Only the requesting player's own findings.
-export function getFindings(gameId: string, playerId: string): Promise<Finding[]> {
-  return request(`/api/games/${gameId}/findings?playerId=${encodeURIComponent(playerId)}`);
+export function getFindings(gameId: string, playerToken: string): Promise<Finding[]> {
+  return request(`/api/games/${gameId}/findings`, {
+    headers: playerHeaders(playerToken),
+  });
 }
 
 export function submitFinding(
   gameId: string,
-  playerId: string,
+  playerToken: string,
   bingoItemId: string,
   view: StreetViewState,
 ): Promise<Finding> {
   return request(`/api/games/${gameId}/findings`, {
     method: "POST",
-    body: JSON.stringify({ playerId, bingoItemId, ...view }),
+    headers: playerHeaders(playerToken),
+    body: JSON.stringify({ bingoItemId, ...view }),
   });
 }
 
@@ -82,9 +91,9 @@ export function getReview(gameId: string): Promise<ReviewItem[]> {
 }
 
 // Host only; moves the game from REVIEW to FINISHED.
-export function completeReview(gameId: string, playerId: string): Promise<void> {
+export function completeReview(gameId: string, playerToken: string): Promise<void> {
   return request(`/api/games/${gameId}/review/complete`, {
     method: "POST",
-    body: JSON.stringify({ playerId }),
+    headers: playerHeaders(playerToken),
   });
 }

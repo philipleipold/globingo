@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { BingoBoard } from "@/components/bingo-board";
 import { GameMap } from "@/components/game-map";
 import { getFindings } from "@/lib/api";
-import { loadPlayerId } from "@/lib/player";
+import { loadPlayerToken } from "@/lib/player";
 import type { BingoItem, GameStatus } from "@/types/games";
 
 // Holds which items the player has found, shared by the map and the board.
@@ -24,11 +24,11 @@ export function GameScreen(props: {
   const [loadError, setLoadError] = useState<unknown>(null);
   // Loaded from the backend so the board survives a reload.
   useEffect(() => {
-    const playerId = loadPlayerId(gameId);
-    if (!playerId) return;
+    const playerToken = loadPlayerToken(gameId);
+    if (!playerToken) return;
 
     let cancelled = false;
-    getFindings(gameId, playerId).then(
+    getFindings(gameId, playerToken).then(
       (findings) => {
         if (!cancelled) setFoundIds(findings.map((finding) => finding.bingoItemId));
       },

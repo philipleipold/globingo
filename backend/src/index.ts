@@ -6,6 +6,7 @@ import { sql } from "./db/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { findingsRouter } from "./routes/findings.js";
 import { gamesRouter } from "./routes/games.js";
+import { playersRouter } from "./routes/players.js";
 import { reviewRouter } from "./routes/review.js";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -25,6 +26,7 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/games", gamesRouter);
+app.use("/api/games/:gameId/players", playersRouter);
 app.use("/api/games/:gameId/findings", findingsRouter);
 app.use("/api/games/:gameId/review", reviewRouter);
 app.use(errorHandler);

@@ -8,13 +8,22 @@ export type BingoItem = {
   position: number;
 };
 
+// Public view of a player; the token stays secret.
+export type Player = {
+  id: string;
+  name: string;
+  isHost: boolean;
+};
+
 // Public game state; visible to every player of the game.
 export type Game = {
   id: string;
+  code: string;
   status: GameStatus;
   // Null when the round has no timer or has not started.
   remainingMs: number | null;
   items: BingoItem[];
+  players: Player[];
 };
 
 // What the timer needs to know about a game; roundMinutes is null without a timer.
@@ -24,8 +33,10 @@ export type RoundState = {
   roundMinutes: number | null;
 };
 
-// Only returned to the creator: playerId identifies them in later requests.
-export type CreateGameResult = {
-  gameId: string;
+// Only returned to the player it belongs to: the token authenticates them in later requests.
+export type JoinGameResult = {
   playerId: string;
+  playerToken: string;
 };
+
+export type CreateGameResult = JoinGameResult & { gameId: string };

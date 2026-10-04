@@ -394,6 +394,8 @@ Backend operations must verify that:
 * the player is allowed to perform the action
 * host-only actions are actually performed by the host
 
+Players authenticate with a secret token sent in the X-Player-Token header. Player ids are public and may appear in responses; tokens never do, apart from the one returned to the player who created or joined.
+
 Do not expose secrets to the frontend.
 
 Environment variables containing private credentials must remain server-side.
