@@ -2,6 +2,7 @@ import type {
   CreateGameResult,
   Finding,
   Game,
+  ReviewItem,
   StreetViewState,
 } from "@/types/games";
 
@@ -68,5 +69,18 @@ export function submitFinding(
   return request(`/api/games/${gameId}/findings`, {
     method: "POST",
     body: JSON.stringify({ playerId, bingoItemId, ...view }),
+  });
+}
+
+// Only available once the round has ended.
+export function getReview(gameId: string): Promise<ReviewItem[]> {
+  return request(`/api/games/${gameId}/review`);
+}
+
+// Host only; moves the game from REVIEW to FINISHED.
+export function completeReview(gameId: string, playerId: string): Promise<void> {
+  return request(`/api/games/${gameId}/review/complete`, {
+    method: "POST",
+    body: JSON.stringify({ playerId }),
   });
 }

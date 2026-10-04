@@ -10,7 +10,7 @@ import {
   setGameStarted,
 } from "../db/queries/games.js";
 import { insertPlayer } from "../db/queries/players.js";
-import { AppError } from "../errors.js";
+import { AppError, gameNotFound } from "../errors.js";
 import type { CreateGameResult, Game } from "../types/games.js";
 
 // The game starts in LOBBY; the creating player becomes the host.
@@ -45,8 +45,4 @@ export async function startGame(gameId: string, playerId: string): Promise<void>
   }
 
   await setGameStarted(db, gameId);
-}
-
-function gameNotFound(): AppError {
-  return new AppError(404, "GAME_NOT_FOUND", "Game not found.");
 }

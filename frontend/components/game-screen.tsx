@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BingoBoard } from "@/components/bingo-board";
 import { GameMap } from "@/components/game-map";
-import { GameMessage } from "@/components/game-message";
 import { getFindings } from "@/lib/api";
 import { loadPlayerId } from "@/lib/player";
 import type { BingoItem, GameStatus } from "@/types/games";
@@ -14,7 +13,9 @@ export function GameScreen(props: { gameId: string; status: GameStatus; items: B
   const { gameId, items } = props;
   const [foundIds, setFoundIds] = useState<string[]>([]);
   // Also set when a save is rejected because another player already ended the round.
-  const [roundEnded, setRoundEnded] = useState(props.status !== "PLAYING");
+  const [roundEnded, setRoundEnded] = useState(
+    props.status === "REVIEW" || props.status === "FINISHED",
+  );
   const [loadError, setLoadError] = useState<unknown>(null);
   // Loaded from the backend so the board survives a reload.
   useEffect(() => {
@@ -39,18 +40,9 @@ export function GameScreen(props: { gameId: string; status: GameStatus; items: B
   if (loadError) throw loadError;
 
   // The backend ends the round as soon as a player has found every item.
-  // ponytail: placeholder until the review page (PLGEO-53) exists; other players only notice on their next save or reload until realtime updates arrive.
+  // ponytail: other players only notice on their next save or reload until realtime updates arrive.
   if (roundEnded || foundIds.length === items.length) {
-    return (
-      <GameMessage title="Round over" text="Every item has been found. The review follows here soon.">
-        <Link
-          href="/"
-          className="flex h-12 items-center rounded-full bg-primary px-6 font-bold text-on-primary hover:bg-primary-hover"
-        >
-          New game
-        </Link>
-      </GameMessage>
-    );
+    redirect(`/games/${gameId}/review`);
   }
 
   function markFound(itemId: string) {

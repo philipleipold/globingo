@@ -8,3 +8,7 @@ export class AppError extends Error {
     super(message);
   }
 }
+
+export function gameNotFound(): AppError {
+  return new AppError(404, "GAME_NOT_FOUND", "Game not found.");
+}
