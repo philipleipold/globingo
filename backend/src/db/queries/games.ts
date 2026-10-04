@@ -40,3 +40,23 @@ export async function setGameStarted(
     .set({ status: "PLAYING", startedAt: new Date() })
     .where(eq(games.id, gameId));
 }
+
+// Locks the game row until the transaction ends, so changes to one game run one after another.
+export async function lockGame(db: Executor, gameId: string) {
+  const [game] = await db
+    .select({ status: games.status })
+    .from(games)
+    .where(eq(games.id, gameId))
+    .for("update");
+  return game;
+}
+
+export async function setGameInReview(
+  db: Executor,
+  gameId: string,
+): Promise<void> {
+  await db
+    .update(games)
+    .set({ status: "REVIEW" })
+    .where(eq(games.id, gameId));
+}

@@ -8,7 +8,7 @@ Players join a shared game and receive five objects or terms they need to find b
 
 When a player finds an object, the current Street View location and camera state are submitted and stored.
 
-After all players have finished, the game enters a shared review phase. Each bingo item is reviewed sequentially and the submitted Street View locations of all players are shown.
+As soon as one player has found every item, the round ends for everyone and the game enters a shared review phase. Each bingo item is reviewed sequentially and the submitted Street View locations of all players are shown.
 
 The initial goal is a clean and maintainable MVP. Avoid unnecessary abstractions, infrastructure, and features.
 
@@ -108,7 +108,7 @@ The backend is responsible for:
 * Managing game state
 * Validating submitted findings
 * Persisting findings
-* Determining when players have finished
+* Ending the round when a player has found every item
 * Starting the review phase
 * Controlling review progression
 * Broadcasting realtime state changes
@@ -129,7 +129,6 @@ POST /api/games/:gameId/players
 POST /api/games/:gameId/start
 POST /api/games/:gameId/findings
 GET  /api/games/:gameId/findings
-POST /api/games/:gameId/finish
 GET  /api/games/:gameId/review
 POST /api/games/:gameId/review/next
 
@@ -141,7 +140,6 @@ player:joined
 player:left
 game:started
 finding:submitted
-player:finished
 review:started
 review:changed
 game:finished
@@ -173,7 +171,7 @@ Examples:
 * A game can only start from LOBBY.
 * Findings can only be submitted while the game is PLAYING.
 * A player may only submit one finding per bingo item.
-* Review starts only after the required players have finished.
+* The round ends for everyone as soon as one player has found every item; there is no manual finish.
 * Review progression must be synchronized between players.
 * A finished game cannot return to an earlier state.
 
@@ -204,7 +202,6 @@ Suggested fields:
 id
 gameId
 name
-finishedAt
 createdAt
 
 BingoItem
@@ -531,7 +528,6 @@ Focus initially on:
 * Start game
 * Street View exploration
 * Submit findings
-* Track player completion
 * Transition into review
 * Review each player’s findings
 * Finish game
