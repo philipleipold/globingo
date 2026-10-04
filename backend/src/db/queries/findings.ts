@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { FindingInput } from "../../types/findings.js";
 import type { Executor } from "../index.js";
-import { findings } from "../schema.js";
+import { findings, players } from "../schema.js";
 
 const findingColumns = {
   id: findings.id,
@@ -34,5 +34,15 @@ export async function findFindingsByPlayer(db: Executor, playerId: string) {
     .select(findingColumns)
     .from(findings)
     .where(eq(findings.playerId, playerId))
+    .orderBy(asc(findings.submittedAt));
+}
+
+// Every player's findings in the game, for the review.
+export async function findFindingsByGame(db: Executor, gameId: string) {
+  return db
+    .select({ ...findingColumns, playerId: findings.playerId })
+    .from(findings)
+    .innerJoin(players, eq(players.id, findings.playerId))
+    .where(eq(players.gameId, gameId))
     .orderBy(asc(findings.submittedAt));
 }

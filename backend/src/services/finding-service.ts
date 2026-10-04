@@ -10,7 +10,7 @@ import {
   setGameInReview,
 } from "../db/queries/games.js";
 import { isPlayerInGame } from "../db/queries/players.js";
-import { AppError } from "../errors.js";
+import { AppError, gameNotFound } from "../errors.js";
 import type { Finding, FindingInput } from "../types/findings.js";
 
 // Finding the last item ends the round for everyone.
@@ -62,8 +62,4 @@ async function assertPlayerInGame(
   if (!(await isPlayerInGame(executor, gameId, playerId))) {
     throw new AppError(403, "NOT_A_PLAYER", "You are not a player in this game.");
   }
-}
-
-function gameNotFound(): AppError {
-  return new AppError(404, "GAME_NOT_FOUND", "Game not found.");
 }
