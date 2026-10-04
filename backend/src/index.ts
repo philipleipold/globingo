@@ -4,6 +4,7 @@ import express from "express";
 import { Server } from "socket.io";
 import { sql } from "./db/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import { findingsRouter } from "./routes/findings.js";
 import { gamesRouter } from "./routes/games.js";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -23,6 +24,7 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/games", gamesRouter);
+app.use("/api/games/:gameId/findings", findingsRouter);
 app.use(errorHandler);
 
 const httpServer = createServer(app);

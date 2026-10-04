@@ -1,4 +1,4 @@
-// Mirrors backend/src/types/games.ts – keep both in sync.
+// Mirrors backend/src/types/ – keep both in sync.
 export type GameStatus = "LOBBY" | "PLAYING" | "REVIEW" | "FINISHED";
 
 export type BingoItem = {
@@ -16,4 +16,18 @@ export type Game = {
 export type CreateGameResult = {
   gameId: string;
   playerId: string;
+};
+
+// The view a finding stores; see AGENTS.md for why there are no coordinates.
+export type StreetViewState = {
+  panoId: string;
+  heading: number;
+  pitch: number;
+  zoom: number;
+};
+
+export type Finding = StreetViewState & {
+  id: string;
+  bingoItemId: string;
+  submittedAt: string;
 };

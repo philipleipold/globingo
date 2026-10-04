@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createGame, startGame } from "@/lib/api";
+import { savePlayerId } from "@/lib/player";
 
 const MAX_ITEMS = 10;
 const DEFAULT_ITEMS = 5;
@@ -49,7 +50,7 @@ export function StartForm() {
     setError(null);
     try {
       const { gameId, playerId } = await createGame(trimmed);
-      localStorage.setItem(`geobingo:player:${gameId}`, playerId);
+      savePlayerId(gameId, playerId);
       // No lobby page yet: the host starts the game right away.
       await startGame(gameId, playerId);
       router.push(`/games/${gameId}`);

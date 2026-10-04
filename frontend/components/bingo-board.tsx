@@ -5,9 +5,8 @@ import { Wordmark } from "@/components/wordmark";
 import type { BingoItem } from "@/types/games";
 
 // Sidebar on desktop, bottom sheet with a collapsible list on mobile.
-export function BingoBoard({ items }: { items: BingoItem[] }) {
-  // Findings arrive with PLGEO-45; until then every item is open.
-  const found = 0;
+export function BingoBoard({ items, foundIds }: { items: BingoItem[]; foundIds: string[] }) {
+  const found = foundIds.length;
   const [expanded, setExpanded] = useState(false);
 
   const progress = (
@@ -72,19 +71,36 @@ export function BingoBoard({ items }: { items: BingoItem[] }) {
       </div>
 
       <ol className={`flex-col gap-2 px-4 pb-4 md:flex ${expanded ? "flex" : "hidden"}`}>
-        {items.map((item) => (
-          <li
-            key={item.id}
-            className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] bg-surface py-2 pr-4 pl-2.5"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold text-muted">
-              {item.position}
-            </span>
-            <span className="flex-1 leading-[22px] font-semibold">
-              {item.text}
-            </span>
-          </li>
-        ))}
+        {items.map((item) =>
+          foundIds.includes(item.id) ? (
+            <li
+              key={item.id}
+              className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-transparent bg-primary-soft py-2 pr-4 pl-2.5"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </span>
+              <span className="flex-1 leading-[22px] font-semibold text-muted line-through decoration-primary">
+                {item.text}
+              </span>
+              <span className="text-xs font-bold text-primary">Found</span>
+            </li>
+          ) : (
+            <li
+              key={item.id}
+              className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] bg-surface py-2 pr-4 pl-2.5"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold text-muted">
+                {item.position}
+              </span>
+              <span className="flex-1 leading-[22px] font-semibold">
+                {item.text}
+              </span>
+            </li>
+          ),
+        )}
       </ol>
     </aside>
   );

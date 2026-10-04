@@ -1,20 +1,12 @@
 import { notFound } from "next/navigation";
-import { BingoBoard } from "@/components/bingo-board";
-import { GameMap } from "@/components/game-map";
+import { GameScreen } from "@/components/game-screen";
 import { ApiError, getGame } from "@/lib/api";
 
 export default async function GamePage(props: PageProps<"/games/[gameId]">) {
   const { gameId } = await props.params;
   const game = await loadGame(gameId);
 
-  return (
-    <div className="flex h-dvh flex-col bg-map md:flex-row">
-      <main className="min-h-0 flex-1">
-        <GameMap />
-      </main>
-      <BingoBoard items={game.items} />
-    </div>
-  );
+  return <GameScreen gameId={game.id} items={game.items} />;
 }
 
 async function loadGame(gameId: string) {
