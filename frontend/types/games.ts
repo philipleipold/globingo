@@ -11,6 +11,8 @@ export type Player = {
   id: string;
   name: string;
   isHost: boolean;
+  // Has an open connection to the game right now.
+  connected: boolean;
 };
 
 export type Game = {
@@ -54,6 +56,8 @@ export type ReviewItem = BingoItem & { findings: ReviewFinding[] };
 // Mirrors backend/src/types/events.ts.
 export type ServerToClientEvents = {
   "player:joined": (player: Player) => void;
+  "player:connected": (playerId: string) => void;
+  "player:disconnected": (playerId: string) => void;
   "game:started": () => void;
   "review:started": () => void;
   "review:changed": (step: number) => void;
@@ -61,5 +65,5 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
-  "game:join": (gameId: string) => void;
+  "game:join": (gameId: string, playerToken?: string | null) => void;
 };

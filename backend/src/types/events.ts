@@ -3,6 +3,9 @@ import type { Player } from "./games.js";
 // Realtime notifications per game; the REST API stays the source of truth.
 export type ServerToClientEvents = {
   "player:joined": (player: Player) => void;
+  // A player opened their first or closed their last connection to the game.
+  "player:connected": (playerId: string) => void;
+  "player:disconnected": (playerId: string) => void;
   // The host started: everyone moves from the lobby into the game.
   "game:started": () => void;
   // The round ended (last item found or time up): everyone moves to the review.
@@ -14,5 +17,6 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
-  "game:join": (gameId: string) => void;
+  // Players send their token so the server knows they are connected.
+  "game:join": (gameId: string, playerToken?: string | null) => void;
 };

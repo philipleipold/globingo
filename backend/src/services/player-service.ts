@@ -47,6 +47,12 @@ export async function joinGame(gameId: string, name: string): Promise<JoinGameRe
   });
 
   // Only after the commit, so nobody hears about a join that was rolled back.
-  emitToGame(gameId, "player:joined", { id: result.playerId, name, isHost: false });
+  emitToGame(gameId, "player:joined", {
+    id: result.playerId,
+    name,
+    isHost: false,
+    // Connects right after, when the browser joins the room.
+    connected: false,
+  });
   return result;
 }

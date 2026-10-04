@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { loadPlayerToken } from "@/lib/player";
 import { getSocket } from "@/lib/socket";
 import type { ServerToClientEvents } from "@/types/games";
 
@@ -17,7 +18,8 @@ export function useGameEvents(gameId: string, handlers: Handlers): void {
   useEffect(() => {
     const socket = getSocket();
     // Also fires after a reconnect, when the server has forgotten the room.
-    const join = () => socket.emit("game:join", gameId);
+    // The token tells the server this player is connected.
+    const join = () => socket.emit("game:join", gameId, loadPlayerToken(gameId));
     // One listener for every event, so new events need no extra wiring here.
     const dispatch = (event: string, ...args: unknown[]) => {
       const handler = handlersRef.current[event as keyof Handlers] as

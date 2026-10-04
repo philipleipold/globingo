@@ -13,6 +13,8 @@ export type Player = {
   id: string;
   name: string;
   isHost: boolean;
+  // Has an open connection to the game right now.
+  connected: boolean;
 };
 
 // Public game state; visible to every player of the game.
