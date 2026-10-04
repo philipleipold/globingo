@@ -1,3 +1,4 @@
+import { JoinCodeForm } from "@/components/join-code-form";
 import { StartForm } from "@/components/start-form";
 import { Wordmark } from "@/components/wordmark";
 
@@ -14,6 +15,7 @@ export default function Home() {
           </p>
         </div>
         <StartForm />
+        <JoinCodeForm />
       </div>
     </main>
   );

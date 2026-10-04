@@ -48,3 +48,12 @@ export type ReviewFinding = Finding & { playerId: string };
 
 // An array per item, so more players fit in without changing the shape.
 export type ReviewItem = BingoItem & { findings: ReviewFinding[] };
+
+// Mirrors backend/src/types/events.ts.
+export type ServerToClientEvents = {
+  "player:joined": (player: Player) => void;
+};
+
+export type ClientToServerEvents = {
+  "game:join": (gameId: string) => void;
+};

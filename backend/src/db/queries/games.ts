@@ -6,11 +6,10 @@ import { games } from "../schema.js";
 export async function insertGame(
   db: Executor,
   code: string,
-  roundMinutes: number | null,
 ): Promise<string | undefined> {
   const [game] = await db
     .insert(games)
-    .values({ code, roundMinutes })
+    .values({ code })
     .onConflictDoNothing({ target: games.code })
     .returning({ id: games.id });
   return game?.id;
@@ -45,10 +44,11 @@ export async function findGameById(db: Executor, gameId: string) {
 export async function setGameStarted(
   db: Executor,
   gameId: string,
+  roundMinutes: number | null,
 ): Promise<void> {
   await db
     .update(games)
-    .set({ status: "PLAYING", startedAt: new Date() })
+    .set({ status: "PLAYING", startedAt: new Date(), roundMinutes })
     .where(eq(games.id, gameId));
 }
 
@@ -57,6 +57,7 @@ export async function lockGame(db: Executor, gameId: string) {
   const [game] = await db
     .select({
       status: games.status,
+      hostPlayerId: games.hostPlayerId,
       startedAt: games.startedAt,
       roundMinutes: games.roundMinutes,
     })

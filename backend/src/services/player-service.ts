@@ -6,6 +6,7 @@ import {
   insertPlayer,
 } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
+import { emitToGame } from "../sockets/index.js";
 import type { JoinGameResult } from "../types/games.js";
 
 const MAX_PLAYERS = 8;
@@ -26,7 +27,7 @@ export async function requirePlayer(
 // Joining is only open in the lobby; the lock keeps concurrent joins from
 // overfilling the game or taking the same name.
 export async function joinGame(gameId: string, name: string): Promise<JoinGameResult> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const game = await lockGame(tx, gameId);
     if (!game) throw gameNotFound();
     if (game.status !== "LOBBY") {
@@ -44,4 +45,8 @@ export async function joinGame(gameId: string, name: string): Promise<JoinGameRe
     const player = await insertPlayer(tx, gameId, name);
     return { playerId: player.id, playerToken: player.token };
   });
+
+  // Only after the commit, so nobody hears about a join that was rolled back.
+  emitToGame(gameId, "player:joined", { id: result.playerId, name, isHost: false });
+  return result;
 }
