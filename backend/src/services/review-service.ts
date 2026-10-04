@@ -1,7 +1,7 @@
 import { db } from "../db/index.js";
 import { findBingoItemsByGame } from "../db/queries/bingo-items.js";
 import { findFindingsByGame } from "../db/queries/findings.js";
-import { findGameById } from "../db/queries/games.js";
+import { findGameById, setGameFinished } from "../db/queries/games.js";
 import { AppError, gameNotFound } from "../errors.js";
 import type { ReviewItem } from "../types/review.js";
 
@@ -22,4 +22,17 @@ export async function getReview(gameId: string): Promise<ReviewItem[]> {
     ...item,
     findings: findings.filter((finding) => finding.bingoItemId === item.id),
   }));
+}
+
+// Only the host ends the review, so every player gets the same end.
+export async function completeReview(gameId: string, playerId: string): Promise<void> {
+  const game = await findGameById(db, gameId);
+  if (!game) throw gameNotFound();
+
+  if (game.hostPlayerId !== playerId) {
+    throw new AppError(403, "NOT_HOST", "Only the host can complete the review.");
+  }
+  if (!(await setGameFinished(db, gameId))) {
+    throw new AppError(409, "GAME_NOT_IN_REVIEW", "Only a game in review can be completed.");
+  }
 }

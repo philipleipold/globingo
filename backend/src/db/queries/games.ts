@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { games } from "../schema.js";
 
@@ -59,4 +59,14 @@ export async function setGameInReview(
     .update(games)
     .set({ status: "REVIEW" })
     .where(eq(games.id, gameId));
+}
+
+// Returns undefined unless the game was in REVIEW, so it finishes only once.
+export async function setGameFinished(db: Executor, gameId: string) {
+  const [game] = await db
+    .update(games)
+    .set({ status: "FINISHED" })
+    .where(and(eq(games.id, gameId), eq(games.status, "REVIEW")))
+    .returning({ id: games.id });
+  return game;
 }
