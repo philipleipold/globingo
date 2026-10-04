@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { db, type Executor } from "../db/index.js";
 import {
   findBingoItemsByGame,
@@ -10,7 +11,7 @@ import {
   setGameInReview,
   setGameStarted,
 } from "../db/queries/games.js";
-import { insertPlayer } from "../db/queries/players.js";
+import { findPlayersByGame, insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
 import { requirePlayer } from "./player-service.js";
 import type {
@@ -22,12 +23,13 @@ import type {
 
 // The game starts in LOBBY; the creating player becomes the host.
 export async function createGame(
+  name: string,
   items: string[],
   roundMinutes: number | null,
 ): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
-    const gameId = await insertGame(tx, roundMinutes);
-    const player = await insertPlayer(tx, gameId);
+    const gameId = await insertGameWithNewCode(tx, roundMinutes);
+    const player = await insertPlayer(tx, gameId, name);
     await setGameHost(tx, gameId, player.id);
     await insertBingoItems(tx, gameId, items);
     return { gameId, playerToken: player.token };
@@ -40,7 +42,31 @@ export async function getGame(gameId: string): Promise<Game> {
 
   const status = await endRoundIfExpired(db, gameId, game);
   const items = await findBingoItemsByGame(db, gameId);
-  return { id: game.id, status, remainingMs: remainingMs(game), items };
+  const players = await findPlayersByGame(db, gameId);
+  return {
+    id: game.id,
+    code: game.code,
+    status,
+    remainingMs: remainingMs(game),
+    items,
+    players: players.map((player) => ({ ...player, isHost: player.id === game.hostPlayerId })),
+  };
+}
+
+// Without 0/O and 1/I, so codes are easy to read out and type.
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// The unique constraint decides; a taken code just gets a new draw.
+async function insertGameWithNewCode(
+  executor: Executor,
+  roundMinutes: number | null,
+): Promise<string> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+    const gameId = await insertGame(executor, code, roundMinutes);
+    if (gameId) return gameId;
+  }
+  throw new Error("Could not find a free game code.");
 }
 
 // Null while the game has not started or when the round has no timer.

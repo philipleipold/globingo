@@ -6,8 +6,8 @@ import { playerTokenHeader } from "../validation/players.js";
 export const gamesRouter = Router();
 
 gamesRouter.post("/", async (req, res) => {
-  const { items, roundMinutes } = createGameBody.parse(req.body);
-  res.status(201).json(await createGame(items, roundMinutes ?? null));
+  const { name, items, roundMinutes } = createGameBody.parse(req.body);
+  res.status(201).json(await createGame(name, items, roundMinutes ?? null));
 });
 
 gamesRouter.get("/:gameId", async (req, res) => {

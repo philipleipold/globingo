@@ -36,6 +36,13 @@
       "when": 1791109681463,
       "tag": "0004_add_player_token",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791111773655,
+      "tag": "0005_add_game_code_and_player_name",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { playerName } from "./players.js";
 
 export const createGameBody = z.object({
+  // The host's name.
+  name: playerName,
   items: z
     .array(z.string().trim().min(1).max(60))
     .min(1)

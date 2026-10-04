@@ -2,16 +2,18 @@ import { and, eq } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { games } from "../schema.js";
 
-// insert ... returning of a single row always yields exactly one row
+// Returns undefined when the code is already taken.
 export async function insertGame(
   db: Executor,
+  code: string,
   roundMinutes: number | null,
-): Promise<string> {
+): Promise<string | undefined> {
   const [game] = await db
     .insert(games)
-    .values({ roundMinutes })
+    .values({ code, roundMinutes })
+    .onConflictDoNothing({ target: games.code })
     .returning({ id: games.id });
-  return game!.id;
+  return game?.id;
 }
 
 export async function setGameHost(
@@ -29,6 +31,7 @@ export async function findGameById(db: Executor, gameId: string) {
   const [game] = await db
     .select({
       id: games.id,
+      code: games.code,
       status: games.status,
       hostPlayerId: games.hostPlayerId,
       startedAt: games.startedAt,

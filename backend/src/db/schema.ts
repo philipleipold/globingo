@@ -24,6 +24,8 @@ export const games = pgTable(
   "games",
   {
     id: uuid().primaryKey().defaultRandom(),
+    // Short code others type in to join.
+    code: varchar({ length: 5 }).notNull().unique(),
     status: gameStatus().notNull().default("LOBBY"),
     // Nullable because the game row is inserted before its first player.
     hostPlayerId: uuid().references((): AnyPgColumn => players.id),
@@ -47,6 +49,7 @@ export const players = pgTable("players", {
     .references(() => games.id, { onDelete: "cascade" }),
   // Secret credential of the player; the id is public and shown to others.
   token: uuid().notNull().unique().defaultRandom(),
+  name: varchar({ length: 20 }).notNull(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 

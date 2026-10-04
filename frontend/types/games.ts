@@ -7,12 +7,20 @@ export type BingoItem = {
   position: number;
 };
 
+export type Player = {
+  id: string;
+  name: string;
+  isHost: boolean;
+};
+
 export type Game = {
   id: string;
+  code: string;
   status: GameStatus;
   // Null when the round has no timer or has not started.
   remainingMs: number | null;
   items: BingoItem[];
+  players: Player[];
 };
 
 export type CreateGameResult = {

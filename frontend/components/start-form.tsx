@@ -10,6 +10,7 @@ const DEFAULT_ITEMS = 5;
 // Same limits as the backend.
 const MAX_MINUTES = 120;
 const DEFAULT_MINUTES = "10";
+const MAX_NAME = 20;
 
 // Stable ids keep focus and input state on the right row when one is removed.
 type Item = { id: number; text: string };
@@ -17,6 +18,7 @@ type Item = { id: number; text: string };
 export function StartForm() {
   const router = useRouter();
   const nextId = useRef(DEFAULT_ITEMS);
+  const [name, setName] = useState("");
   const [items, setItems] = useState<Item[]>(() =>
     Array.from({ length: DEFAULT_ITEMS }, (_, id) => ({ id, text: "" })),
   );
@@ -36,7 +38,8 @@ export function StartForm() {
   const timerInvalid =
     timerOn &&
     !(Number.isInteger(roundMinutes) && roundMinutes >= 1 && roundMinutes <= MAX_MINUTES);
-  const ready = itemsReady && !timerInvalid;
+  const trimmedName = name.trim();
+  const ready = trimmedName !== "" && itemsReady && !timerInvalid;
 
   function setText(id: number, text: string) {
     setItems(items.map((item) => (item.id === id ? { ...item, text } : item)));
@@ -59,7 +62,11 @@ export function StartForm() {
     setSubmitting(true);
     setError(null);
     try {
-      const { gameId, playerToken } = await createGame(trimmed, timerOn ? roundMinutes : null);
+      const { gameId, playerToken } = await createGame(
+        trimmedName,
+        trimmed,
+        timerOn ? roundMinutes : null,
+      );
       savePlayerToken(gameId, playerToken);
       // No lobby page yet: the host starts the game right away.
       await startGame(gameId, playerToken);
@@ -75,6 +82,21 @@ export function StartForm() {
       onSubmit={handleSubmit}
       className="flex flex-1 flex-col gap-6 sm:flex-none sm:gap-8"
     >
+      <section className="flex min-h-15 items-center gap-3 rounded-3xl border bg-surface py-2 pr-2 pl-4 sm:pl-6">
+        <label htmlFor="player-name" className="shrink-0 font-bold">
+          Your name
+        </label>
+        <input
+          id="player-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Shown to other players"
+          maxLength={MAX_NAME}
+          autoComplete="nickname"
+          className="h-11 min-w-0 flex-1 rounded-2xl border-[1.5px] bg-background px-3.5 font-medium outline-none placeholder:text-muted/80 focus:border-primary"
+        />
+      </section>
+
       <section className="flex flex-col gap-3 rounded-3xl border bg-surface p-4 sm:gap-4 sm:p-6">
         <div className="flex items-baseline justify-between px-1 sm:px-0">
           <h2 className="text-lg font-bold sm:text-xl">Things to find</h2>
@@ -178,6 +200,7 @@ export function StartForm() {
         </button>
         <Hint
           error={error}
+          nameMissing={trimmedName === ""}
           hasDuplicates={hasDuplicates}
           itemsReady={itemsReady}
           timerInvalid={timerInvalid}
@@ -190,6 +213,7 @@ export function StartForm() {
 
 function Hint(props: {
   error: string | null;
+  nameMissing: boolean;
   hasDuplicates: boolean;
   itemsReady: boolean;
   timerInvalid: boolean;
@@ -197,15 +221,17 @@ function Hint(props: {
 }) {
   const text = props.error
     ? props.error
-    : props.hasDuplicates
-      ? "Each item can only be used once."
-      : !props.itemsReady
-        ? props.count === 1
-          ? "Fill in the item to start."
-          : `Fill in all ${props.count} items to start.`
-        : props.timerInvalid
-          ? `Choose a time limit of 1 to ${MAX_MINUTES} minutes.`
-          : null;
+    : props.nameMissing
+      ? "Enter your name to start."
+      : props.hasDuplicates
+        ? "Each item can only be used once."
+        : !props.itemsReady
+          ? props.count === 1
+            ? "Fill in the item to start."
+            : `Fill in all ${props.count} items to start.`
+          : props.timerInvalid
+            ? `Choose a time limit of 1 to ${MAX_MINUTES} minutes.`
+            : null;
   if (!text) return null;
 
   return (
