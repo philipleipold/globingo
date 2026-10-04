@@ -14,9 +14,12 @@ import { AppError, gameNotFound } from "../errors.js";
 import type { CreateGameResult, Game } from "../types/games.js";
 
 // The game starts in LOBBY; the creating player becomes the host.
-export async function createGame(items: string[]): Promise<CreateGameResult> {
+export async function createGame(
+  items: string[],
+  roundMinutes: number | null,
+): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
-    const gameId = await insertGame(tx);
+    const gameId = await insertGame(tx, roundMinutes);
     const playerId = await insertPlayer(tx, gameId);
     await setGameHost(tx, gameId, playerId);
     await insertBingoItems(tx, gameId, items);
@@ -29,7 +32,16 @@ export async function getGame(gameId: string): Promise<Game> {
   if (!game) throw gameNotFound();
 
   const items = await findBingoItemsByGame(db, gameId);
-  return { id: game.id, status: game.status, items };
+  return { id: game.id, status: game.status, endsAt: roundEndsAt(game), items };
+}
+
+// Null while the game has not started or when the round has no timer.
+export function roundEndsAt(game: {
+  startedAt: Date | null;
+  roundMinutes: number | null;
+}): Date | null {
+  if (!game.startedAt || !game.roundMinutes) return null;
+  return new Date(game.startedAt.getTime() + game.roundMinutes * 60_000);
 }
 
 // ponytail: read-check-update without a lock; two concurrent starts both set PLAYING, which is harmless.

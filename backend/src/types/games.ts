@@ -12,6 +12,7 @@ export type BingoItem = {
 export type Game = {
   id: string;
   status: GameStatus;
+  endsAt: Date | null;
   items: BingoItem[];
 };
 

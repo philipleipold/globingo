@@ -10,6 +10,8 @@ export const createGameBody = z.object({
         new Set(items.map((item) => item.toLowerCase())).size === items.length,
       "Items must be unique.",
     ),
+  // Omitted or null: the round has no timer.
+  roundMinutes: z.number().int().min(1).max(120).nullish(),
 });
 
 export const gameParams = z.object({ gameId: z.uuid() });

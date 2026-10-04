@@ -9,8 +9,8 @@ import {
 export const gamesRouter = Router();
 
 gamesRouter.post("/", async (req, res) => {
-  const { items } = createGameBody.parse(req.body);
-  res.status(201).json(await createGame(items));
+  const { items, roundMinutes } = createGameBody.parse(req.body);
+  res.status(201).json(await createGame(items, roundMinutes ?? null));
 });
 
 gamesRouter.get("/:gameId", async (req, res) => {

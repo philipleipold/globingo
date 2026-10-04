@@ -3,8 +3,14 @@ import type { Executor } from "../index.js";
 import { games } from "../schema.js";
 
 // insert ... returning of a single row always yields exactly one row
-export async function insertGame(db: Executor): Promise<string> {
-  const [game] = await db.insert(games).values({}).returning({ id: games.id });
+export async function insertGame(
+  db: Executor,
+  roundMinutes: number | null,
+): Promise<string> {
+  const [game] = await db
+    .insert(games)
+    .values({ roundMinutes })
+    .returning({ id: games.id });
   return game!.id;
 }
 
@@ -25,6 +31,8 @@ export async function findGameById(db: Executor, gameId: string) {
       id: games.id,
       status: games.status,
       hostPlayerId: games.hostPlayerId,
+      startedAt: games.startedAt,
+      roundMinutes: games.roundMinutes,
     })
     .from(games)
     .where(eq(games.id, gameId));
