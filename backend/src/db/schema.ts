@@ -45,6 +45,8 @@ export const players = pgTable("players", {
   gameId: uuid()
     .notNull()
     .references(() => games.id, { onDelete: "cascade" }),
+  // Secret credential of the player; the id is public and shown to others.
+  token: uuid().notNull().unique().defaultRandom(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 

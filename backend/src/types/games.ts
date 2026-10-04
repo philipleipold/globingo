@@ -24,8 +24,8 @@ export type RoundState = {
   roundMinutes: number | null;
 };
 
-// Only returned to the creator: playerId identifies them in later requests.
+// Only returned to the creator: the token authenticates them in later requests.
 export type CreateGameResult = {
   gameId: string;
-  playerId: string;
+  playerToken: string;
 };

@@ -29,6 +29,13 @@
       "when": 1791108084990,
       "tag": "0003_add_round_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791109681463,
+      "tag": "0004_add_player_token",
+      "breakpoints": true
     }
   ]
 }

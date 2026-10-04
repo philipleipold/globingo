@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createGame, startGame } from "@/lib/api";
-import { savePlayerId } from "@/lib/player";
+import { savePlayerToken } from "@/lib/player";
 
 const MAX_ITEMS = 10;
 const DEFAULT_ITEMS = 5;
@@ -59,10 +59,10 @@ export function StartForm() {
     setSubmitting(true);
     setError(null);
     try {
-      const { gameId, playerId } = await createGame(trimmed, timerOn ? roundMinutes : null);
-      savePlayerId(gameId, playerId);
+      const { gameId, playerToken } = await createGame(trimmed, timerOn ? roundMinutes : null);
+      savePlayerToken(gameId, playerToken);
       // No lobby page yet: the host starts the game right away.
-      await startGame(gameId, playerId);
+      await startGame(gameId, playerToken);
       router.push(`/games/${gameId}`);
     } catch {
       setError("Could not start the game. Please try again.");

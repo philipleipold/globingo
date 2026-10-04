@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FindingPicker } from "@/components/finding-picker";
 import { ApiError, submitFinding } from "@/lib/api";
 import { loadGoogleMaps } from "@/lib/google-maps";
-import { loadPlayerId } from "@/lib/player";
+import { loadPlayerToken } from "@/lib/player";
 import { readStreetView } from "@/lib/street-view";
 import type { BingoItem } from "@/types/games";
 
@@ -109,16 +109,16 @@ export function GameMap(props: {
 
   async function saveFinding(item: BingoItem) {
     const view = panoramaRef.current && readStreetView(panoramaRef.current);
-    const playerId = loadPlayerId(gameId);
-    if (!view || !playerId) {
-      setSaveError(playerId ? "Drop into Street View first." : "You are not a player in this game.");
+    const playerToken = loadPlayerToken(gameId);
+    if (!view || !playerToken) {
+      setSaveError(playerToken ? "Drop into Street View first." : "You are not a player in this game.");
       return;
     }
 
     setSaving(true);
     setSaveError(null);
     try {
-      await submitFinding(gameId, playerId, item.id, view);
+      await submitFinding(gameId, playerToken, item.id, view);
       setToast(`Saved “${item.text}” at this spot`);
       markFound(item);
     } catch (error) {

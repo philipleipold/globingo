@@ -12,6 +12,7 @@ import {
 } from "../db/queries/games.js";
 import { insertPlayer } from "../db/queries/players.js";
 import { AppError, gameNotFound } from "../errors.js";
+import { requirePlayer } from "./player-service.js";
 import type {
   CreateGameResult,
   Game,
@@ -26,10 +27,10 @@ export async function createGame(
 ): Promise<CreateGameResult> {
   return db.transaction(async (tx) => {
     const gameId = await insertGame(tx, roundMinutes);
-    const playerId = await insertPlayer(tx, gameId);
-    await setGameHost(tx, gameId, playerId);
+    const player = await insertPlayer(tx, gameId);
+    await setGameHost(tx, gameId, player.id);
     await insertBingoItems(tx, gameId, items);
-    return { gameId, playerId };
+    return { gameId, playerToken: player.token };
   });
 }
 
@@ -75,10 +76,11 @@ export async function endRoundIfExpired(
 }
 
 // ponytail: read-check-update without a lock; two concurrent starts both set PLAYING, which is harmless.
-export async function startGame(gameId: string, playerId: string): Promise<void> {
+export async function startGame(gameId: string, playerToken: string): Promise<void> {
   const game = await findGameById(db, gameId);
   if (!game) throw gameNotFound();
 
+  const playerId = await requirePlayer(db, gameId, playerToken);
   if (game.hostPlayerId !== playerId) {
     throw new AppError(403, "NOT_HOST", "Only the host can start the game.");
   }

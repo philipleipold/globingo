@@ -2,25 +2,22 @@ import { and, eq } from "drizzle-orm";
 import type { Executor } from "../index.js";
 import { players } from "../schema.js";
 
-export async function insertPlayer(
-  db: Executor,
-  gameId: string,
-): Promise<string> {
+export async function insertPlayer(db: Executor, gameId: string) {
   const [player] = await db
     .insert(players)
     .values({ gameId })
-    .returning({ id: players.id });
-  return player!.id;
+    .returning({ id: players.id, token: players.token });
+  return player!;
 }
 
-export async function isPlayerInGame(
+export async function findPlayerIdByToken(
   db: Executor,
   gameId: string,
-  playerId: string,
-): Promise<boolean> {
+  token: string,
+): Promise<string | undefined> {
   const [player] = await db
     .select({ id: players.id })
     .from(players)
-    .where(and(eq(players.id, playerId), eq(players.gameId, gameId)));
-  return player !== undefined;
+    .where(and(eq(players.token, token), eq(players.gameId, gameId)));
+  return player?.id;
 }

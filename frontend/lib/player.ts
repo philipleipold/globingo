@@ -1,12 +1,12 @@
-// The backend identifies a player by this id; it is kept per game in the browser.
+// The secret token that authenticates the player; it is kept per game in the browser.
 function storageKey(gameId: string): string {
-  return `geobingo:player:${gameId}`;
+  return `geobingo:token:${gameId}`;
 }
 
-export function savePlayerId(gameId: string, playerId: string): void {
-  localStorage.setItem(storageKey(gameId), playerId);
+export function savePlayerToken(gameId: string, playerToken: string): void {
+  localStorage.setItem(storageKey(gameId), playerToken);
 }
 
-export function loadPlayerId(gameId: string): string | null {
+export function loadPlayerToken(gameId: string): string | null {
   return localStorage.getItem(storageKey(gameId));
 }

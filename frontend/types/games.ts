@@ -17,7 +17,7 @@ export type Game = {
 
 export type CreateGameResult = {
   gameId: string;
-  playerId: string;
+  playerToken: string;
 };
 
 // The view a finding stores; see AGENTS.md for why there are no coordinates.

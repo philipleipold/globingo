@@ -5,7 +5,7 @@ import { useState } from "react";
 import { SavedStreetView } from "@/components/saved-street-view";
 import { Wordmark } from "@/components/wordmark";
 import { ApiError, completeReview } from "@/lib/api";
-import { loadPlayerId } from "@/lib/player";
+import { loadPlayerToken } from "@/lib/player";
 import type { ReviewItem } from "@/types/games";
 
 // Steps through the items in their order, starting with item 1.
@@ -19,8 +19,8 @@ export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewI
   const finding = item.findings[0];
 
   async function showResults() {
-    const playerId = loadPlayerId(gameId);
-    if (!playerId) {
+    const playerToken = loadPlayerToken(gameId);
+    if (!playerToken) {
       setError("You are not a player in this game.");
       return;
     }
@@ -28,7 +28,7 @@ export function ReviewScreen({ gameId, items }: { gameId: string; items: ReviewI
     setFinishing(true);
     setError(null);
     try {
-      await completeReview(gameId, playerId);
+      await completeReview(gameId, playerToken);
     } catch (error) {
       // Already finished, e.g. when coming back from the results: show them again.
       if (!(error instanceof ApiError && error.code === "GAME_NOT_IN_REVIEW")) {
