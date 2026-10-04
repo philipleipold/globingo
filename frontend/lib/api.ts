@@ -1,4 +1,9 @@
-import type { CreateGameResult, Game } from "@/types/games";
+import type {
+  CreateGameResult,
+  Finding,
+  Game,
+  StreetViewState,
+} from "@/types/games";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -46,5 +51,17 @@ export function startGame(gameId: string, playerId: string): Promise<void> {
   return request(`/api/games/${gameId}/start`, {
     method: "POST",
     body: JSON.stringify({ playerId }),
+  });
+}
+
+export function submitFinding(
+  gameId: string,
+  playerId: string,
+  bingoItemId: string,
+  view: StreetViewState,
+): Promise<Finding> {
+  return request(`/api/games/${gameId}/findings`, {
+    method: "POST",
+    body: JSON.stringify({ playerId, bingoItemId, ...view }),
   });
 }

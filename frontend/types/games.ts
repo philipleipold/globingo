@@ -25,3 +25,9 @@ export type StreetViewState = {
   pitch: number;
   zoom: number;
 };
+
+export type Finding = StreetViewState & {
+  id: string;
+  bingoItemId: string;
+  submittedAt: string;
+};

@@ -10,7 +10,7 @@ export default async function GamePage(props: PageProps<"/games/[gameId]">) {
   return (
     <div className="flex h-dvh flex-col bg-map md:flex-row">
       <main className="min-h-0 flex-1">
-        <GameMap />
+        <GameMap gameId={game.id} items={game.items} />
       </main>
       <BingoBoard items={game.items} />
     </div>
