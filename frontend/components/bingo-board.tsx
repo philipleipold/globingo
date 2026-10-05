@@ -12,12 +12,19 @@ export function BingoBoard({
   remainingMs,
   players,
   playerId,
+  canSave,
+  savingId,
+  onSave,
 }: {
   items: BingoItem[];
   foundIds: string[];
   remainingMs: number | null;
   players: Player[];
   playerId: string | null;
+  // Saving needs an open Street View; savingId is the item being saved right now.
+  canSave: boolean;
+  savingId: string | null;
+  onSave: (item: BingoItem) => void;
 }) {
   const found = foundIds.length;
   const [expanded, setExpanded] = useState(false);
@@ -87,6 +94,11 @@ export function BingoBoard({
         </div>
       </div>
 
+      {!canSave && (
+        <p className={`px-6 pb-2 text-sm text-muted md:block ${expanded ? "block" : "hidden"}`}>
+          Drop into Street View to save a spot.
+        </p>
+      )}
       <ol className={`flex-col gap-2 px-4 pb-4 md:flex ${expanded ? "flex" : "hidden"}`}>
         {items.map((item) =>
           foundIds.includes(item.id) ? (
@@ -115,6 +127,16 @@ export function BingoBoard({
               <span className="flex-1 leading-[22px] font-semibold">
                 {item.text}
               </span>
+              <button
+                type="button"
+                aria-label={`Save “${item.text}” here`}
+                title={canSave ? `Save “${item.text}” here` : "Drop into Street View first"}
+                onClick={() => onSave(item)}
+                disabled={!canSave || savingId !== null}
+                className="-mr-2 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <CameraIcon />
+              </button>
             </li>
           ),
         )}
@@ -154,5 +176,14 @@ export function BingoBoard({
         </section>
       )}
     </aside>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
   );
 }

@@ -1,17 +1,19 @@
+/// <reference types="google.maps" />
 "use client";
 
 import { redirect } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BingoBoard } from "@/components/bingo-board";
-import { GameMap } from "@/components/game-map";
+import { GameMap, type Toast } from "@/components/game-map";
 import { useGameEvents } from "@/hooks/use-game-events";
 import { usePlayerId } from "@/hooks/use-player-id";
 import { usePlayers } from "@/hooks/use-players";
-import { getFindings } from "@/lib/api";
+import { ApiError, getFindings, submitFinding } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
+import { readStreetView } from "@/lib/street-view";
 import type { BingoItem, GameStatus, Player } from "@/types/games";
 
-// Holds which items the player has found, shared by the map and the board.
+// Holds which items the player has found; the board saves what the map's panorama shows.
 export function GameScreen(props: {
   gameId: string;
   status: GameStatus;
@@ -28,6 +30,10 @@ export function GameScreen(props: {
     props.status === "REVIEW" || props.status === "FINISHED",
   );
   const [loadError, setLoadError] = useState<unknown>(null);
+  const panoramaRef = useRef<google.maps.StreetViewPanorama | null>(null);
+  const [inStreetView, setInStreetView] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
   // Loaded from the backend so the board survives a reload.
   useEffect(() => {
     const playerToken = loadPlayerToken(gameId);
@@ -60,6 +66,12 @@ export function GameScreen(props: {
     return () => clearTimeout(timeout);
   }, [remainingMs]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timeout);
+  }, [toast]);
+
   // Rendering throws so the route's error.tsx shows its retry screen.
   if (loadError) throw loadError;
 
@@ -68,19 +80,36 @@ export function GameScreen(props: {
     redirect(`/games/${gameId}/review`);
   }
 
-  function markFound(itemId: string) {
-    setFoundIds((ids) => (ids.includes(itemId) ? ids : [...ids, itemId]));
+  async function saveFinding(item: BingoItem) {
+    const view = panoramaRef.current && readStreetView(panoramaRef.current);
+    const playerToken = loadPlayerToken(gameId);
+    if (!view || !playerToken) {
+      const text = playerToken ? "Drop into Street View first." : "You are not a player in this game.";
+      setToast({ text, saved: false });
+      return;
+    }
+
+    setSavingId(item.id);
+    try {
+      await submitFinding(gameId, playerToken, item.id, view);
+      setToast({ text: `Saved “${item.text}” at this spot`, saved: true });
+      setFoundIds((ids) => (ids.includes(item.id) ? ids : [...ids, item.id]));
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "GAME_NOT_PLAYING") setRoundEnded(true);
+      else setToast({ text: saveErrorMessage(error), saved: false });
+    } finally {
+      setSavingId(null);
+    }
   }
 
   return (
     <div className="flex h-dvh flex-col bg-map md:flex-row">
       <main className="min-h-0 flex-1">
         <GameMap
-          gameId={gameId}
-          items={items}
-          foundIds={foundIds}
-          onFound={markFound}
-          onRoundOver={() => setRoundEnded(true)}
+          panoramaRef={panoramaRef}
+          inStreetView={inStreetView}
+          onStreetViewChange={setInStreetView}
+          toast={toast}
         />
       </main>
       <BingoBoard
@@ -89,7 +118,17 @@ export function GameScreen(props: {
         remainingMs={remainingMs}
         players={players}
         playerId={playerId}
+        canSave={inStreetView}
+        savingId={savingId}
+        onSave={saveFinding}
       />
     </div>
   );
+}
+
+function saveErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "NOT_A_PLAYER") {
+    return "You are not a player in this game.";
+  }
+  return "Could not save. Please try again.";
 }

@@ -1,32 +1,22 @@
 /// <reference types="google.maps" />
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { FindingPicker } from "@/components/finding-picker";
-import { ApiError, submitFinding } from "@/lib/api";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { loadGoogleMaps } from "@/lib/google-maps";
-import { loadPlayerToken } from "@/lib/player";
-import { readStreetView } from "@/lib/street-view";
-import type { BingoItem } from "@/types/games";
 
+export type Toast = { text: string; saved: boolean };
+
+// The world map and its Street View; the bingo board saves what the panorama shows.
 export function GameMap(props: {
-  gameId: string;
-  items: BingoItem[];
-  foundIds: string[];
-  onFound: (itemId: string) => void;
-  onRoundOver: () => void;
+  panoramaRef: RefObject<google.maps.StreetViewPanorama | null>;
+  inStreetView: boolean;
+  onStreetViewChange: (visible: boolean) => void;
+  toast: Toast | null;
 }) {
-  const { gameId, items, foundIds } = props;
+  const { panoramaRef, inStreetView, onStreetViewChange, toast } = props;
   const containerRef = useRef<HTMLDivElement>(null);
-  const panoramaRef = useRef<google.maps.StreetViewPanorama | null>(null);
   const [failed, setFailed] = useState(false);
-  const [inStreetView, setInStreetView] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const openItems = items.filter((item) => !foundIds.includes(item.id));
 
   useEffect(() => {
     let cancelled = false;
@@ -59,14 +49,10 @@ export function GameMap(props: {
         disableDefaultUI: true,
         linksControl: true,
         zoomControl: true,
-        // Keeps the zoom buttons clear of "Found it here" at the bottom.
         zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
         enableCloseButton: false,
       });
-      panorama.addListener("visible_changed", () => {
-        setInStreetView(panorama.getVisible());
-        setPickerOpen(false);
-      });
+      panorama.addListener("visible_changed", () => onStreetViewChange(panorama.getVisible()));
 
       const service = new StreetViewService();
       map.addListener("click", async (event: google.maps.MapMouseEvent) => {
@@ -93,52 +79,13 @@ export function GameMap(props: {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [panoramaRef, onStreetViewChange]);
 
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => setNotice(null), 3000);
     return () => clearTimeout(timeout);
   }, [notice]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(timeout);
-  }, [toast]);
-
-  async function saveFinding(item: BingoItem) {
-    const view = panoramaRef.current && readStreetView(panoramaRef.current);
-    const playerToken = loadPlayerToken(gameId);
-    if (!view || !playerToken) {
-      setSaveError(playerToken ? "Drop into Street View first." : "You are not a player in this game.");
-      return;
-    }
-
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await submitFinding(gameId, playerToken, item.id, view);
-      setToast(`Saved “${item.text}” at this spot`);
-      markFound(item);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "FINDING_EXISTS") {
-        setToast(`“${item.text}” was already saved`);
-        markFound(item);
-      } else if (error instanceof ApiError && error.code === "GAME_NOT_PLAYING") {
-        props.onRoundOver();
-      } else {
-        setSaveError(saveErrorMessage(error));
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function markFound(item: BingoItem) {
-    props.onFound(item.id);
-    setPickerOpen(false);
-  }
 
   if (failed) {
     return (
@@ -153,52 +100,17 @@ export function GameMap(props: {
       {/* isolate keeps Google's z-indexes below our overlays. */}
       <div ref={containerRef} className="isolate h-full" />
       {inStreetView ? (
-        <>
-          {/* Hiding the panorama reveals the map, still at its previous position and zoom. */}
-          <button
-            type="button"
-            onClick={() => panoramaRef.current?.setVisible(false)}
-            className="absolute top-4 left-4 flex h-12 items-center gap-2 rounded-full border bg-glass pr-5 pl-3.5 text-[15px] font-semibold shadow-panel backdrop-blur-md md:top-6 md:left-6"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            Back to map
-          </button>
-          {/* bottom-10 leaves the Google logo and terms link below visible, as Google requires. */}
-          <div className="absolute inset-x-4 bottom-10 flex flex-col items-center gap-3 md:bottom-8">
-            {pickerOpen && (
-              <FindingPicker
-                items={openItems}
-                saving={saving}
-                error={saveError}
-                onPick={saveFinding}
-                onClose={() => setPickerOpen(false)}
-              />
-            )}
-            {openItems.length > 0 ? (
-              <button
-                type="button"
-                aria-expanded={pickerOpen}
-                onClick={() => {
-                  setSaveError(null);
-                  setPickerOpen(!pickerOpen);
-                }}
-                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary pr-7 pl-[22px] text-[17px] font-bold text-on-primary shadow-panel hover:bg-primary-hover md:w-auto"
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
-                  <circle cx="12" cy="10" r="2.5" />
-                </svg>
-                Found it here
-              </button>
-            ) : (
-              <p className="flex h-12 items-center rounded-full border bg-glass px-5 text-[15px] font-semibold shadow-panel backdrop-blur-md">
-                All {items.length} found.
-              </p>
-            )}
-          </div>
-        </>
+        // Hiding the panorama reveals the map, still at its previous position and zoom.
+        <button
+          type="button"
+          onClick={() => panoramaRef.current?.setVisible(false)}
+          className="absolute top-4 left-4 flex h-12 items-center gap-2 rounded-full border bg-glass pr-5 pl-3.5 text-[15px] font-semibold shadow-panel backdrop-blur-md md:top-6 md:left-6"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          Back to map
+        </button>
       ) : (
         <div className="absolute inset-x-4 top-4 flex flex-col gap-1 rounded-3xl border bg-glass px-4 py-3 shadow-panel backdrop-blur-md md:inset-x-auto md:top-6 md:left-6 md:max-w-[340px] md:px-5 md:py-4">
           <h2 className="text-[17px] leading-6 font-bold md:text-xl md:leading-7">Where to?</h2>
@@ -209,12 +121,17 @@ export function GameMap(props: {
         </div>
       )}
       <div role="status" className="pointer-events-none absolute inset-x-4 top-[72px] flex justify-center md:top-6">
-        {toast && (
+        {toast?.saved && (
           <p className="flex min-h-11 items-center gap-2 rounded-full bg-secondary py-2.5 pr-4 pl-3 text-sm font-semibold text-on-secondary shadow-panel md:h-12 md:pr-5 md:pl-4 md:text-[15px]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M20 6 9 17l-5-5" />
             </svg>
-            {toast}
+            {toast.text}
+          </p>
+        )}
+        {toast && !toast.saved && (
+          <p className="flex min-h-11 items-center rounded-full border bg-glass px-5 py-2.5 text-sm font-semibold shadow-panel backdrop-blur-md md:h-12 md:text-[15px]">
+            {toast.text}
           </p>
         )}
       </div>
@@ -228,13 +145,6 @@ export function GameMap(props: {
       </div>
     </div>
   );
-}
-
-function saveErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.code === "NOT_A_PLAYER") {
-    return "You are not a player in this game.";
-  }
-  return "Could not save. Please try again.";
 }
 
 // Roughly 25 px around the click at the current zoom, capped at 100 km.
