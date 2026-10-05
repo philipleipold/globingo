@@ -17,6 +17,8 @@
   --gb-glass: rgb(255 255 255 / 0.88);
   --gb-map: #cfd0da;
   --gb-street: #8e8e9c;
+  --gb-accept: #17915a;
+  --gb-reject: #d63b3b;
   --gb-shadow: 0 8px 24px rgb(23 22 31 / 0.14);
 }
 
@@ -37,6 +39,8 @@
     --gb-glass: rgb(24 23 31 / 0.86);
     --gb-map: #2b2c36;
     --gb-street: #4a4a56;
+    --gb-accept: #4fd690;
+    --gb-reject: #ff7a7a;
     --gb-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   }
 }
@@ -58,6 +62,8 @@
   --color-glass: var(--gb-glass);
   --color-map: var(--gb-map);
   --color-street: var(--gb-street);
+  --color-accept: var(--gb-accept);
+  --color-reject: var(--gb-reject);
   --shadow-panel: var(--gb-shadow);
   --font-sans: var(--font-figtree);
   --font-display: var(--font-bricolage-grotesque);

@@ -9,7 +9,7 @@ import { usePlayerId } from "@/hooks/use-player-id";
 import { usePlayers } from "@/hooks/use-players";
 import { ApiError, completeReview, getReview, moveReviewStep, voteOnFinding } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
-import type { GameStatus, Player, ReviewFinding, ReviewItem } from "@/types/games";
+import type { GameStatus, Player, ReviewItem } from "@/types/games";
 
 // Steps through the items in their order and, per item, through every player's view.
 // While the game is in review the host leads and everyone follows; afterwards
@@ -50,6 +50,10 @@ export function ReviewScreen(props: {
         )
       : [];
   const canGoTo = (target: number) => canNavigate && (target <= step || missingVoters.length === 0);
+  // Everyone but the finder accepts or rejects the finding shown; their chips show how they voted.
+  const canVote = synced && !!finding && finding.playerId !== playerId;
+  const ownVote = finding?.votes.find((vote) => vote.playerId === playerId);
+  const [voting, setVoting] = useState(false);
 
   async function reloadVotes() {
     try {
@@ -97,6 +101,21 @@ export function ReviewScreen(props: {
           ? "Everyone has to vote before the review goes on."
           : "Could not show this view to the others. Please try again.",
       );
+    }
+  }
+
+  async function vote(accepted: boolean) {
+    const playerToken = loadPlayerToken(gameId);
+    if (!finding || !playerToken) return;
+    setVoting(true);
+    setError(null);
+    try {
+      // vote:changed reloads the votes for everyone, this player included.
+      await voteOnFinding(gameId, playerToken, finding.id, accepted);
+    } catch {
+      setError("Could not save your vote. Please try again.");
+    } finally {
+      setVoting(false);
     }
   }
 
@@ -148,7 +167,27 @@ export function ReviewScreen(props: {
               {item.text}
             </h1>
           </div>
-          {finding && !finding.accepted ? (
+          {canVote ? (
+            <div role="group" aria-label="Your vote" className="flex shrink-0 gap-2">
+              {[true, false].map((accepted) => {
+                const selected = ownVote?.accepted === accepted;
+                return (
+                  <button
+                    key={String(accepted)}
+                    type="button"
+                    aria-label={accepted ? "Accept" : "Reject"}
+                    aria-pressed={selected}
+                    onClick={() => vote(accepted)}
+                    disabled={voting}
+                    className={`flex size-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] bg-surface font-semibold enabled:hover:bg-surface-muted disabled:opacity-40 md:w-auto md:px-4 ${selected ? (accepted ? "border-accept text-accept" : "border-reject text-reject") : ""}`}
+                  >
+                    <VoteIcon accepted={accepted} />
+                    <span className="max-md:hidden">{accepted ? "Accept" : "Reject"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : finding && !finding.accepted ? (
             <span className="flex h-8 shrink-0 items-center rounded-full bg-surface-muted px-3 text-[13px] font-bold text-muted md:h-9 md:px-3.5 md:text-sm">
               Rejected
             </span>
@@ -171,15 +210,19 @@ export function ReviewScreen(props: {
             {players.map((player, playerIndex) => {
               const found = item.findings.some((finding) => finding.playerId === player.id);
               const selected = player.id === shown?.id;
+              const vote = finding?.votes.find((vote) => vote.playerId === player.id);
+              const voteBorder = vote ? (vote.accepted ? "border-accept" : "border-reject") : "";
+              const voteLabel =
+                !finding || selected ? "" : vote ? (vote.accepted ? ", accepted" : ", rejected") : ", not voted yet";
               return (
                 <button
                   key={player.id}
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`${player.name}, ${found ? "found" : "not found"}${player.connected ? "" : ", offline"}`}
+                  aria-label={`${player.name}, ${found ? "found" : "not found"}${voteLabel}${player.connected ? "" : ", offline"}`}
                   onClick={() => goTo(index * viewsPerItem + playerIndex)}
                   disabled={!canGoTo(index * viewsPerItem + playerIndex)}
-                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"} ${found ? "" : "text-muted"} ${player.connected ? "" : "opacity-50"}`}
+                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : `bg-surface enabled:hover:bg-surface-muted ${voteBorder}`} ${found ? "" : "text-muted"} ${player.connected ? "" : "opacity-50"}`}
                 >
                   <span
                     aria-hidden="true"
@@ -189,6 +232,11 @@ export function ReviewScreen(props: {
                   </span>
                   {player.name}
                   {player.id === playerId && <span className="font-medium text-muted">(you)</span>}
+                  {vote && (
+                    <span className={vote.accepted ? "text-accept" : "text-reject"}>
+                      <VoteIcon accepted={vote.accepted} />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -214,17 +262,6 @@ export function ReviewScreen(props: {
                 : "No spot was saved for this item."}
             </span>
           </div>
-        )}
-
-        {finding && (
-          <VoteBar
-            key={finding.id}
-            gameId={gameId}
-            finding={finding}
-            playerId={playerId}
-            canVote={synced && finding.playerId !== playerId}
-            missingVoters={missingVoters}
-          />
         )}
 
         {/* Mobile: dots on their own row above the buttons; desktop: dots between them. */}
@@ -302,74 +339,11 @@ export function ReviewScreen(props: {
   );
 }
 
-// Everyone but the finder accepts or rejects the finding shown; afterwards only the count remains.
-function VoteBar(props: {
-  gameId: string;
-  finding: ReviewFinding;
-  playerId: string | null;
-  canVote: boolean;
-  missingVoters: Player[];
-}) {
-  const { gameId, finding, playerId, canVote, missingVoters } = props;
-  const [voting, setVoting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const own = finding.votes.find((vote) => vote.playerId === playerId);
-  const yes = finding.votes.filter((vote) => vote.accepted).length;
-  const no = finding.votes.length - yes;
-
-  async function vote(accepted: boolean) {
-    const playerToken = loadPlayerToken(gameId);
-    if (!playerToken) return;
-    setVoting(true);
-    setError(null);
-    try {
-      // vote:changed reloads the votes for everyone, this player included.
-      await voteOnFinding(gameId, playerToken, finding.id, accepted);
-    } catch {
-      setError("Could not save your vote. Please try again.");
-    } finally {
-      setVoting(false);
-    }
-  }
-
+function VoteIcon(props: { accepted: boolean }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-      <p className="text-[15px] font-semibold">
-        {canVote ? "Does this count?" : "Votes"}
-        <span className="ml-2 font-medium text-muted">
-          {yes} accept · {no} reject
-          {missingVoters.length > 0 &&
-            ` · waiting for ${missingVoters.map((player) => player.name).join(", ")}`}
-        </span>
-      </p>
-      {canVote && (
-        <div role="group" aria-label="Your vote" className="flex gap-2">
-          {[true, false].map((accepted) => {
-            const selected = own?.accepted === accepted;
-            return (
-              <button
-                key={String(accepted)}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => vote(accepted)}
-                disabled={voting}
-                className={`flex h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 font-semibold disabled:opacity-40 ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"}`}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={accepted ? "M20 6 9 17l-5-5" : "M18 6 6 18M6 6l12 12"} />
-                </svg>
-                {accepted ? "Accept" : "Reject"}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="w-full text-sm text-muted">
-          {error}
-        </p>
-      )}
-    </div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={props.accepted ? "M20 6 9 17l-5-5" : "M18 6 6 18M6 6l12 12"} />
+    </svg>
   );
 }
 
