@@ -170,7 +170,7 @@ Examples:
 * Only the host may start the game.
 * A game can only start from LOBBY.
 * Findings can only be submitted while the game is PLAYING.
-* A player may only submit one finding per bingo item.
+* A player has at most one finding per bingo item; submitting again while PLAYING replaces it.
 * The round ends for everyone as soon as one player has found every item; there is no manual finish.
 * Review progression must be synchronized between players.
 * A finished game cannot return to an earlier state.
