@@ -3,8 +3,9 @@ import { findBingoItemsByGame } from "../db/queries/bingo-items.js";
 import { findFindingsByGame } from "../db/queries/findings.js";
 import { findGameById, setGameFinished, setReviewStep } from "../db/queries/games.js";
 import { findPlayersByGame } from "../db/queries/players.js";
+import { findVotesByGame } from "../db/queries/votes.js";
 import { AppError, gameNotFound } from "../errors.js";
-import type { ReviewItem } from "../types/review.js";
+import type { ReviewItem, Vote } from "../types/review.js";
 import { emitToGame } from "../sockets/index.js";
 import { endRoundIfExpired } from "./game-service.js";
 import { requirePlayer } from "./player-service.js";
@@ -23,10 +24,24 @@ export async function getReview(gameId: string): Promise<ReviewItem[]> {
 
   const items = await findBingoItemsByGame(db, gameId);
   const findings = await findFindingsByGame(db, gameId);
+  const votes = await findVotesByGame(db, gameId);
   return items.map((item) => ({
     ...item,
-    findings: findings.filter((finding) => finding.bingoItemId === item.id),
+    findings: findings
+      .filter((finding) => finding.bingoItemId === item.id)
+      .map((finding) => {
+        const findingVotes: Vote[] = votes
+          .filter((vote) => vote.findingId === finding.id)
+          .map(({ playerId, accepted }) => ({ playerId, accepted }));
+        return { ...finding, votes: findingVotes, accepted: isAccepted(findingVotes) };
+      }),
   }));
+}
+
+// Only a majority against a finding rejects it.
+function isAccepted(votes: Vote[]): boolean {
+  const yes = votes.filter((vote) => vote.accepted).length;
+  return votes.length - yes <= yes;
 }
 
 // Only the host ends the review, so every player gets the same end.
