@@ -7,7 +7,10 @@ import type {
   StreetViewState,
 } from "@/types/games";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+// Server-side renders use API_URL when set: inside Docker or behind the password wall the public URL is not reachable.
+const apiUrl =
+  (typeof window === "undefined" && process.env.API_URL) ||
+  (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000");
 
 // Error response from the backend: { error: { code, message } }.
 export class ApiError extends Error {
