@@ -3,7 +3,7 @@ import {
   findBingoItemsByGame,
   isBingoItemInGame,
 } from "../db/queries/bingo-items.js";
-import { findFindingsByPlayer, insertFinding } from "../db/queries/findings.js";
+import { findFindingsByPlayer, upsertFinding } from "../db/queries/findings.js";
 import {
   findGameById,
   lockGame,
@@ -15,7 +15,7 @@ import { emitToGame } from "../sockets/index.js";
 import { isRoundExpired } from "./game-service.js";
 import { requirePlayer } from "./player-service.js";
 
-// Finding the last item ends the round for everyone.
+// Finding the last item ends the round for everyone; until then a player may replace a finding with a better spot.
 export async function submitFinding(
   gameId: string,
   playerToken: string,
@@ -34,11 +34,8 @@ export async function submitFinding(
       throw new AppError(404, "BINGO_ITEM_NOT_FOUND", "Bingo item not found in this game.");
     }
 
-    // The unique constraint decides, so two concurrent submissions cannot both succeed.
-    const finding = await insertFinding(tx, playerId, input);
-    if (!finding) {
-      throw new AppError(409, "FINDING_EXISTS", "You already submitted a finding for this item.");
-    }
+    // Saving an item again replaces the spot; the found count stays, so only a new item can end the round.
+    const finding = await upsertFinding(tx, playerId, input);
 
     const items = await findBingoItemsByGame(tx, gameId);
     const found = await findFindingsByPlayer(tx, playerId);

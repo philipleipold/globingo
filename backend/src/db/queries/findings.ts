@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { FindingInput } from "../../types/findings.js";
 import type { Executor } from "../index.js";
 import { findings, players } from "../schema.js";
@@ -13,8 +13,9 @@ const findingColumns = {
   submittedAt: findings.submittedAt,
 };
 
-// Returns undefined when the player already has a finding for this item.
-export async function insertFinding(
+// A player's second finding for the same item replaces the first.
+// insert ... returning of a single row always yields exactly one row
+export async function upsertFinding(
   db: Executor,
   playerId: string,
   input: FindingInput,
@@ -22,11 +23,18 @@ export async function insertFinding(
   const [finding] = await db
     .insert(findings)
     .values({ playerId, ...input })
-    .onConflictDoNothing({
+    .onConflictDoUpdate({
       target: [findings.playerId, findings.bingoItemId],
+      set: {
+        panoId: input.panoId,
+        heading: input.heading,
+        pitch: input.pitch,
+        zoom: input.zoom,
+        submittedAt: sql`now()`,
+      },
     })
     .returning(findingColumns);
-  return finding;
+  return finding!;
 }
 
 export async function findFindingsByPlayer(db: Executor, playerId: string) {
