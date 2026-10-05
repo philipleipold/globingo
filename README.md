@@ -1,4 +1,4 @@
-# GeoBingo
+# Globingo
 
 A multiplayer web game based on Google Street View. Players get five bingo items, explore Street View anywhere in the world to find them, and then review everyone's findings together.
 
@@ -11,7 +11,7 @@ A multiplayer web game based on Google Street View. Players get five bingo items
 ## Project structure
 
 ```
-geobingo/
+globingo/
 ├── frontend/   # Next.js app
 ├── backend/    # Express + Socket.IO server
 ├── caddy/      # Password wall in front of both (Caddy)
@@ -31,8 +31,8 @@ Frontend and backend are independent apps, each with its own `package.json`.
 ## Local setup
 
 ```bash
-git clone git@github.com:philipleipold/geobingo.git
-cd geobingo
+git clone git@github.com:philipleipold/globingo.git
+cd globingo
 
 cd frontend && pnpm install && cd ..
 cd backend && pnpm install && cd ..
@@ -71,7 +71,7 @@ pnpm dev
 
 ## Database
 
-PostgreSQL runs in Docker on `localhost:5432` (user, password and database: `geobingo`).
+PostgreSQL runs in Docker on `localhost:5432` (user, password and database: `globingo`).
 
 ```bash
 docker compose up -d     # start
