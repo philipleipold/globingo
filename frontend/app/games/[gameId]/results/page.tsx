@@ -37,8 +37,9 @@ export default async function ResultsPage(props: PageProps<"/games/[gameId]/resu
 }
 
 // Best first; players with the same count keep their join order.
+// Only findings the others accepted count; the backend decides which those are.
 function rank(players: Player[], items: ReviewItem[]): RankingEntry[] {
-  const findings = items.flatMap((item) => item.findings);
+  const findings = items.flatMap((item) => item.findings).filter((finding) => finding.accepted);
   return players
     .map((player) => ({
       id: player.id,
