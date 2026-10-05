@@ -114,7 +114,24 @@ export function BingoBoard({
               <span className="flex-1 leading-[22px] font-semibold text-muted line-through decoration-primary">
                 {item.text}
               </span>
-              <span className="text-xs font-bold text-primary">Found</span>
+              {/* Saved: a check that turns into the camera on hover, to replace the spot with a better one. */}
+              <button
+                type="button"
+                aria-label={`Replace “${item.text}” with this spot`}
+                title={canSave ? `Replace “${item.text}” with this spot` : "Drop into Street View first"}
+                onClick={() => onSave(item)}
+                disabled={!canSave || savingId !== null}
+                className="group -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-primary text-primary enabled:hover:bg-primary enabled:hover:text-on-primary enabled:focus-visible:bg-primary enabled:focus-visible:text-on-primary disabled:cursor-not-allowed"
+              >
+                <span className="group-enabled:group-hover:hidden group-enabled:group-focus-visible:hidden">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <span className="hidden group-enabled:group-hover:block group-enabled:group-focus-visible:block">
+                  <CameraIcon />
+                </span>
+              </button>
             </li>
           ) : (
             <li
