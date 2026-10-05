@@ -13,7 +13,7 @@ const bricolageGrotesque = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "GeoBingo",
+  title: "Globingo",
   description: "Find things anywhere in the world on Street View.",
 };
 

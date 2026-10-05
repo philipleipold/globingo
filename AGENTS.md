@@ -1,8 +1,8 @@
-GeoBingo – Agent Instructions
+Globingo – Agent Instructions
 
 Project Overview
 
-GeoBingo is a multiplayer web game based on Google Street View.
+Globingo is a multiplayer web game based on Google Street View.
 
 Players join a shared game and receive five objects or terms they need to find by exploring Street View anywhere in the world.
 
@@ -49,7 +49,7 @@ Repository Structure
 
 The project should separate frontend and backend clearly.
 
-geobingo/
+globingo/
 ├── frontend/
 │   ├── app/
 │   ├── components/
@@ -535,4 +535,4 @@ Focus initially on:
 * Finish game
 * Basic reconnect handling
 
-Keep the implementation focused on the core multiplayer GeoBingo experience.
+Keep the implementation focused on the core multiplayer Globingo experience.

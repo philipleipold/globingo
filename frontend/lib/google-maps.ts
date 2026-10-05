@@ -1,4 +1,4 @@
-const callbackName = "__geobingoMapsLoaded";
+const callbackName = "__globingoMapsLoaded";
 
 let loading: Promise<void> | undefined;
 
