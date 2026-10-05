@@ -6,8 +6,9 @@ import { AppError, gameNotFound } from "../errors.js";
 import { emitToGame } from "../sockets/index.js";
 import { endRoundIfExpired } from "./game-service.js";
 import { requirePlayer } from "./player-service.js";
+import { findFindingIdAtStep } from "./review-service.js";
 
-// Players judge each other's findings during the review and may change their mind until it ends.
+// Players judge the finding the review shows and may change their mind until the host moves on.
 export async function voteOnFinding(
   gameId: string,
   playerToken: string,
@@ -27,6 +28,9 @@ export async function voteOnFinding(
   }
   if (ownerId === playerId) {
     throw new AppError(403, "OWN_FINDING", "You cannot vote on your own finding.");
+  }
+  if ((await findFindingIdAtStep(gameId, game.reviewStep)) !== findingId) {
+    throw new AppError(409, "FINDING_NOT_SHOWN", "You can only vote on the finding shown right now.");
   }
 
   await upsertVote(db, findingId, playerId, accepted);

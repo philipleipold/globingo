@@ -39,6 +39,17 @@ export function ReviewScreen(props: {
   const item = items[index];
   const shown = players[step % viewsPerItem];
   const finding = item.findings.find((finding) => finding.playerId === shown?.id);
+  // The host goes on once every connected player but the finder has voted; going back is always fine.
+  const missingVoters =
+    synced && finding
+      ? players.filter(
+          (player) =>
+            player.id !== finding.playerId &&
+            player.connected &&
+            !finding.votes.some((vote) => vote.playerId === player.id),
+        )
+      : [];
+  const canGoTo = (target: number) => canNavigate && (target <= step || missingVoters.length === 0);
 
   async function reloadVotes() {
     try {
@@ -69,17 +80,23 @@ export function ReviewScreen(props: {
     },
   );
 
-  async function goTo(step: number) {
-    setStep(step);
+  async function goTo(target: number) {
+    setStep(target);
     if (!synced) return;
 
     const playerToken = loadPlayerToken(gameId);
     if (!playerToken) return;
     setError(null);
     try {
-      await moveReviewStep(gameId, playerToken, step);
-    } catch {
-      setError("Could not show this view to the others. Please try again.");
+      await moveReviewStep(gameId, playerToken, target);
+    } catch (error) {
+      // Stay with the others, who still see the previous view.
+      setStep(step);
+      setError(
+        error instanceof ApiError && error.code === "VOTES_MISSING"
+          ? "Everyone has to vote before the review goes on."
+          : "Could not show this view to the others. Please try again.",
+      );
     }
   }
 
@@ -109,7 +126,7 @@ export function ReviewScreen(props: {
     <div className="flex h-dvh flex-col gap-4 px-4 pb-6 md:gap-5 md:px-10 md:pb-8">
       <header className="flex h-16 shrink-0 items-center justify-between md:h-[72px]">
         <Wordmark className="text-xl leading-6 tracking-[-0.02em] md:text-[22px] md:leading-7" />
-        {canNavigate && (
+        {!synced && (
           <button
             type="button"
             onClick={showResults}
@@ -161,7 +178,7 @@ export function ReviewScreen(props: {
                   aria-pressed={selected}
                   aria-label={`${player.name}, ${found ? "found" : "not found"}${player.connected ? "" : ", offline"}`}
                   onClick={() => goTo(index * viewsPerItem + playerIndex)}
-                  disabled={!canNavigate}
+                  disabled={!canGoTo(index * viewsPerItem + playerIndex)}
                   className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] pr-4 pl-1.5 font-semibold ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"} ${found ? "" : "text-muted"} ${player.connected ? "" : "opacity-50"}`}
                 >
                   <span
@@ -206,6 +223,7 @@ export function ReviewScreen(props: {
             finding={finding}
             playerId={playerId}
             canVote={synced && finding.playerId !== playerId}
+            missingVoters={missingVoters}
           />
         )}
 
@@ -234,7 +252,7 @@ export function ReviewScreen(props: {
                   aria-label={`Item ${dotIndex + 1}: ${dot.text}, ${found ? "found" : "not found"}`}
                   aria-current={dotIndex === index ? "step" : undefined}
                   onClick={() => goTo(dotIndex * viewsPerItem)}
-                  disabled={!canNavigate}
+                  disabled={!canGoTo(dotIndex * viewsPerItem)}
                   className="flex size-11 items-center justify-center md:size-8"
                 >
                   <span
@@ -246,7 +264,9 @@ export function ReviewScreen(props: {
           </div>
           {!canNavigate ? (
             <p className="flex h-13 w-full items-center justify-center font-semibold text-muted md:w-auto">
-              {step < lastStep
+              {missingVoters.length > 0
+                ? "Waiting for everyone to vote…"
+                : step < lastStep
                 ? "Waiting for the host to continue…"
                 : "Waiting for the host to show the results…"}
             </p>
@@ -254,7 +274,8 @@ export function ReviewScreen(props: {
             <button
               type="button"
               onClick={() => goTo(step + 1)}
-              className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover md:flex-none md:pr-[18px] md:pl-6"
+              disabled={!canGoTo(step + 1)}
+              className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary md:flex-none md:pr-[18px] md:pl-6"
             >
               Next
               <ArrowRight />
@@ -263,7 +284,7 @@ export function ReviewScreen(props: {
             <button
               type="button"
               onClick={showResults}
-              disabled={finishing}
+              disabled={finishing || missingVoters.length > 0}
               className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent bg-primary font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary md:flex-none md:pr-[18px] md:pl-6"
             >
               See results
@@ -287,8 +308,9 @@ function VoteBar(props: {
   finding: ReviewFinding;
   playerId: string | null;
   canVote: boolean;
+  missingVoters: Player[];
 }) {
-  const { gameId, finding, playerId, canVote } = props;
+  const { gameId, finding, playerId, canVote, missingVoters } = props;
   const [voting, setVoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const own = finding.votes.find((vote) => vote.playerId === playerId);
@@ -316,6 +338,8 @@ function VoteBar(props: {
         {canVote ? "Does this count?" : "Votes"}
         <span className="ml-2 font-medium text-muted">
           {yes} accept · {no} reject
+          {missingVoters.length > 0 &&
+            ` · waiting for ${missingVoters.map((player) => player.name).join(", ")}`}
         </span>
       </p>
       {canVote && (
@@ -360,6 +384,9 @@ function ArrowRight() {
 function completeErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.code === "NOT_HOST") {
     return "Only the host can finish the review.";
+  }
+  if (error instanceof ApiError && error.code === "VOTES_MISSING") {
+    return "Everyone has to vote before the results.";
   }
   return "Could not finish the review. Please try again.";
 }
