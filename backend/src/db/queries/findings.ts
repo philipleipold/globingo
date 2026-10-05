@@ -1,4 +1,4 @@
-import { asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import type { FindingInput } from "../../types/findings.js";
 import type { Executor } from "../index.js";
 import { findings, players } from "../schema.js";
@@ -55,4 +55,18 @@ export async function findFindingsByGame(db: Executor, gameId: string) {
     .innerJoin(players, eq(players.id, findings.playerId))
     .where(eq(players.gameId, gameId))
     .orderBy(asc(findings.submittedAt));
+}
+
+// Who submitted the finding; undefined when it is not part of this game.
+export async function findFindingOwner(
+  db: Executor,
+  gameId: string,
+  findingId: string,
+): Promise<string | undefined> {
+  const [finding] = await db
+    .select({ playerId: findings.playerId })
+    .from(findings)
+    .innerJoin(players, eq(players.id, findings.playerId))
+    .where(and(eq(findings.id, findingId), eq(players.gameId, gameId)));
+  return finding?.playerId;
 }

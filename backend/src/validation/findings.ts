@@ -8,3 +8,7 @@ export const submitFindingBody = z.object({
   pitch: z.number().min(-90).max(90),
   zoom: z.number().min(0).max(5),
 });
+
+export const findingParams = z.object({ gameId: z.uuid(), findingId: z.uuid() });
+
+export const voteBody = z.object({ accepted: z.boolean() });
