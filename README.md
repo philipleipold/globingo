@@ -14,7 +14,7 @@ A multiplayer web game based on Google Street View. Players get five bingo items
 geobingo/
 ├── frontend/   # Next.js app
 ├── backend/    # Express + Socket.IO server
-├── docker-compose.yml  # PostgreSQL for local development
+├── docker-compose.yml  # PostgreSQL, plus production builds of the app
 ├── AGENTS.md   # Project conventions and agent instructions
 └── README.md
 ```
@@ -44,7 +44,7 @@ docker compose up -d                  # start PostgreSQL
 cd backend && pnpm db:migrate && cd ..
 ```
 
-- The root `.env` holds tokens for tooling (GitHub, Plane).
+- The root `.env` holds tokens for tooling (GitHub, Plane) and the Maps key for the Docker build (see below).
 - `backend/.env` holds the backend config (`PORT`, `FRONTEND_URL`, `DATABASE_URL`). The backend does not start without it.
 - `frontend/.env.local` holds `NEXT_PUBLIC_API_URL`, the backend URL (defaults to `http://localhost:4000`), and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, a Maps JavaScript API key. `NEXT_PUBLIC_` values end up in the browser bundle, so never put secrets there. The Maps key is public by design; restrict it to the Maps JavaScript API and your website referrers in Google Cloud.
 
@@ -85,6 +85,22 @@ The schema is defined with Drizzle in `backend/src/db/schema.ts`. To change it:
 3. `pnpm db:migrate` — applies pending migrations to the database.
 
 Run both inside `backend/`. Commit the generated migration files together with the schema change.
+
+## Production build with Docker
+
+Frontend and backend have Dockerfiles that build what runs in production. Docker Compose starts them under the `app` profile, so a plain `docker compose up -d` still starts only PostgreSQL.
+
+```bash
+docker compose --profile app up --build   # build and start db, backend and frontend
+docker compose --profile app down         # stop everything incl. the database, keeps data
+```
+
+- Frontend: http://localhost:3001, backend: http://localhost:4001. Both can run next to `pnpm dev`.
+- They use the same database as `pnpm dev`.
+- The backend runs pending migrations on every start, before it listens.
+- The frontend build takes `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from the root `.env`. The key must allow `http://localhost:3001/*`.
+- `NEXT_PUBLIC_` values are baked into the browser bundle at build time, so changing them needs `--build`.
+- `API_URL` is the backend URL for server-side renders (`http://backend:4000` in Compose). Leave it empty for `pnpm dev`.
 
 ## Contributing
 
