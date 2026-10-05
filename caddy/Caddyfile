@@ -1,0 +1,22 @@
+{
+	# TLS is done in front of Caddy (Railway); Caddy only speaks plain HTTP.
+	auto_https off
+	admin off
+}
+
+:{$PORT:8080} {
+	# Every path, the API and Socket.IO included, needs the password.
+	basic_auth {
+		{$AUTH_USER} {$AUTH_HASH}
+	}
+
+	header X-Robots-Tag "noindex, nofollow"
+
+	@backend path /api/* /socket.io/*
+	handle @backend {
+		reverse_proxy {$BACKEND_UPSTREAM}
+	}
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM}
+	}
+}
