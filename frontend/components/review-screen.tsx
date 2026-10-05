@@ -7,9 +7,9 @@ import { Wordmark } from "@/components/wordmark";
 import { useGameEvents } from "@/hooks/use-game-events";
 import { usePlayerId } from "@/hooks/use-player-id";
 import { usePlayers } from "@/hooks/use-players";
-import { ApiError, completeReview, moveReviewStep } from "@/lib/api";
+import { ApiError, completeReview, getReview, moveReviewStep, voteOnFinding } from "@/lib/api";
 import { loadPlayerToken } from "@/lib/player";
-import type { GameStatus, Player, ReviewItem } from "@/types/games";
+import type { GameStatus, Player, ReviewFinding, ReviewItem } from "@/types/games";
 
 // Steps through the items in their order and, per item, through every player's view.
 // While the game is in review the host leads and everyone follows; afterwards
@@ -21,7 +21,8 @@ export function ReviewScreen(props: {
   step: number;
   players: Player[];
 }) {
-  const { gameId, items } = props;
+  const { gameId } = props;
+  const [items, setItems] = useState(props.items);
   const [players, playerEvents, setPlayers] = usePlayers(props.players);
   const router = useRouter();
   const synced = props.status === "REVIEW";
@@ -39,6 +40,14 @@ export function ReviewScreen(props: {
   const shown = players[step % viewsPerItem];
   const finding = item.findings.find((finding) => finding.playerId === shown?.id);
 
+  async function reloadVotes() {
+    try {
+      setItems(await getReview(gameId));
+    } catch {
+      // The next vote or a reload brings the votes.
+    }
+  }
+
   // The host already shows the step it sent.
   useGameEvents(
     gameId,
@@ -47,10 +56,12 @@ export function ReviewScreen(props: {
       "review:changed": (step) => {
         if (!isHost) setStep(step);
       },
+      "vote:changed": reloadVotes,
       "game:finished": () => router.push(`/games/${gameId}/results`),
     },
     (game) => {
       setPlayers(game.players);
+      reloadVotes();
       // Browsing alone after the review keeps the own position.
       if (!synced) return;
       if (game.status === "FINISHED") router.push(`/games/${gameId}/results`);
@@ -120,7 +131,11 @@ export function ReviewScreen(props: {
               {item.text}
             </h1>
           </div>
-          {finding ? (
+          {finding && !finding.accepted ? (
+            <span className="flex h-8 shrink-0 items-center rounded-full bg-surface-muted px-3 text-[13px] font-bold text-muted md:h-9 md:px-3.5 md:text-sm">
+              Rejected
+            </span>
+          ) : finding ? (
             <span className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary-soft pr-3 pl-2 text-[13px] font-bold text-primary md:h-9 md:gap-1.5 md:pr-3.5 md:pl-2.5 md:text-sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M20 6 9 17l-5-5" />
@@ -182,6 +197,16 @@ export function ReviewScreen(props: {
                 : "No spot was saved for this item."}
             </span>
           </div>
+        )}
+
+        {finding && (
+          <VoteBar
+            key={finding.id}
+            gameId={gameId}
+            finding={finding}
+            playerId={playerId}
+            canVote={synced && finding.playerId !== playerId}
+          />
         )}
 
         {/* Mobile: dots on their own row above the buttons; desktop: dots between them. */}
@@ -252,6 +277,74 @@ export function ReviewScreen(props: {
           </p>
         )}
       </main>
+    </div>
+  );
+}
+
+// Everyone but the finder accepts or rejects the finding shown; afterwards only the count remains.
+function VoteBar(props: {
+  gameId: string;
+  finding: ReviewFinding;
+  playerId: string | null;
+  canVote: boolean;
+}) {
+  const { gameId, finding, playerId, canVote } = props;
+  const [voting, setVoting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const own = finding.votes.find((vote) => vote.playerId === playerId);
+  const yes = finding.votes.filter((vote) => vote.accepted).length;
+  const no = finding.votes.length - yes;
+
+  async function vote(accepted: boolean) {
+    const playerToken = loadPlayerToken(gameId);
+    if (!playerToken) return;
+    setVoting(true);
+    setError(null);
+    try {
+      // vote:changed reloads the votes for everyone, this player included.
+      await voteOnFinding(gameId, playerToken, finding.id, accepted);
+    } catch {
+      setError("Could not save your vote. Please try again.");
+    } finally {
+      setVoting(false);
+    }
+  }
+
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <p className="text-[15px] font-semibold">
+        {canVote ? "Does this count?" : "Votes"}
+        <span className="ml-2 font-medium text-muted">
+          {yes} accept · {no} reject
+        </span>
+      </p>
+      {canVote && (
+        <div role="group" aria-label="Your vote" className="flex gap-2">
+          {[true, false].map((accepted) => {
+            const selected = own?.accepted === accepted;
+            return (
+              <button
+                key={String(accepted)}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => vote(accepted)}
+                disabled={voting}
+                className={`flex h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 font-semibold disabled:opacity-40 ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface enabled:hover:bg-surface-muted"}`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={accepted ? "M20 6 9 17l-5-5" : "M18 6 6 18M6 6l12 12"} />
+                </svg>
+                {accepted ? "Accept" : "Reject"}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="w-full text-sm text-muted">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

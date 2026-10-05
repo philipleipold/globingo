@@ -67,6 +67,7 @@ export type ServerToClientEvents = {
   "game:started": () => void;
   "review:started": () => void;
   "review:changed": (step: number) => void;
+  "vote:changed": (findingId: string) => void;
   "game:finished": () => void;
 };
 
