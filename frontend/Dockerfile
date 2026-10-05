@@ -11,7 +11,8 @@ RUN pnpm build
 
 FROM node:22-slim
 WORKDIR /app
-ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+# :: listens on IPv4 and IPv6; Railway's private network may be IPv6 only.
+ENV NODE_ENV=production HOSTNAME=:: PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
