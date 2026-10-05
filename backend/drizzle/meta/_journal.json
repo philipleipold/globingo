@@ -50,6 +50,13 @@
       "when": 1791127943071,
       "tag": "0006_add_review_step",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791230201182,
+      "tag": "0007_add_votes",
+      "breakpoints": true
     }
   ]
 }

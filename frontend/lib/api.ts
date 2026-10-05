@@ -111,6 +111,20 @@ export function moveReviewStep(gameId: string, playerToken: string, step: number
   });
 }
 
+// Not on your own finding; a second vote replaces the first.
+export function voteOnFinding(
+  gameId: string,
+  playerToken: string,
+  findingId: string,
+  accepted: boolean,
+): Promise<void> {
+  return request(`/api/games/${gameId}/findings/${findingId}/vote`, {
+    method: "PUT",
+    headers: playerHeaders(playerToken),
+    body: JSON.stringify({ accepted }),
+  });
+}
+
 export function joinGame(gameId: string, name: string): Promise<JoinGameResult> {
   return request(`/api/games/${gameId}/players`, {
     method: "POST",

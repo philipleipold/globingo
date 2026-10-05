@@ -16,6 +16,8 @@ export type ServerToClientEvents = {
   "review:started": () => void;
   // The host moved the review: everyone shows the view at this step.
   "review:changed": (step: number) => void;
+  // A player voted on a finding: everyone reloads the review to see the new count.
+  "vote:changed": (findingId: string) => void;
   // The host completed the review: everyone moves to the results.
   "game:finished": () => void;
 };

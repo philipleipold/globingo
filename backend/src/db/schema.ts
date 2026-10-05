@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   pgEnum,
   pgTable,
@@ -91,4 +92,21 @@ export const findings = pgTable(
     submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique().on(table.playerId, table.bingoItemId)],
+);
+
+// One vote per player and finding; the service keeps players from voting on their own.
+export const votes = pgTable(
+  "votes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    findingId: uuid()
+      .notNull()
+      .references(() => findings.id, { onDelete: "cascade" }),
+    voterPlayerId: uuid()
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    accepted: boolean().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique().on(table.findingId, table.voterPlayerId)],
 );
