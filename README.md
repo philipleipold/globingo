@@ -14,6 +14,7 @@ A multiplayer web game based on Google Street View. Players get five bingo items
 geobingo/
 ├── frontend/   # Next.js app
 ├── backend/    # Express + Socket.IO server
+├── caddy/      # Password wall in front of both (Caddy)
 ├── docker-compose.yml  # PostgreSQL, plus production builds of the app
 ├── AGENTS.md   # Project conventions and agent instructions
 └── README.md
@@ -88,19 +89,45 @@ Run both inside `backend/`. Commit the generated migration files together with t
 
 ## Production build with Docker
 
-Frontend and backend have Dockerfiles that build what runs in production. Docker Compose starts them under the `app` profile, so a plain `docker compose up -d` still starts only PostgreSQL.
+Frontend and backend have Dockerfiles that build what runs in production. In front of both runs [Caddy](caddy/Caddyfile) as a password wall: every path, the API and Socket.IO included, needs a login (HTTP Basic Auth). Docker Compose starts all of it under the `app` profile, so a plain `docker compose up -d` still starts only PostgreSQL.
 
 ```bash
-docker compose --profile app up --build   # build and start db, backend and frontend
+docker compose --profile app up --build   # build and start db, backend, frontend and caddy
 docker compose --profile app down         # stop everything incl. the database, keeps data
 ```
 
-- Frontend: http://localhost:3001, backend: http://localhost:4001. Both can run next to `pnpm dev`.
+- Open http://localhost:8080. Only Caddy is reachable; it sends `/api/*` and `/socket.io/*` to the backend and the rest to the frontend. It runs next to `pnpm dev`, which has no wall.
+- The login comes from `AUTH_USER` and `AUTH_HASH` in the root `.env`. Caddy refuses to start without them.
 - They use the same database as `pnpm dev`.
 - The backend runs pending migrations on every start, before it listens.
-- The frontend build takes `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from the root `.env`. The key must allow `http://localhost:3001/*`.
+- The frontend build takes `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from the root `.env`. The key must allow `http://localhost:8080/*`.
 - `NEXT_PUBLIC_` values are baked into the browser bundle at build time, so changing them needs `--build`.
 - `API_URL` is the backend URL for server-side renders (`http://backend:4000` in Compose). Leave it empty for `pnpm dev`.
+
+### Password
+
+Caddy stores only a bcrypt hash, so keep the password itself somewhere safe. To set or change it:
+
+```bash
+docker run --rm caddy:2-alpine caddy hash-password --plaintext 'your-password'
+```
+
+Put the output into `AUTH_HASH`: in the root `.env` inside single quotes (the hash contains `$`), on Railway as is. Then restart Caddy (`docker compose --profile app up -d`) or redeploy it on Railway. Browsers keep the old login until they are closed.
+
+## Deployment (Railway)
+
+The app runs on Railway at https://globingo.philip-leipold.dev. Every service builds from `main` with the Dockerfile in its root directory. Only `caddy` has a public domain; the others are reachable through the private network only.
+
+| Service | Root directory | Variables |
+|---|---|---|
+| `Postgres` | – | Railway database |
+| `backend` | `/backend` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `PORT=4000`, `FRONTEND_URL=https://globingo.philip-leipold.dev` |
+| `frontend` | `/frontend` | `PORT=3000`, `API_URL=http://backend.railway.internal:4000`, `NEXT_PUBLIC_API_URL=https://globingo.philip-leipold.dev`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` |
+| `caddy` | `/caddy` | `PORT=8080`, `FRONTEND_UPSTREAM=frontend.railway.internal:3000`, `BACKEND_UPSTREAM=backend.railway.internal:4000`, `AUTH_USER`, `AUTH_HASH` |
+
+- The private network names (`backend`, `frontend`) must match the upstreams above. Renaming a service does not rename them; change them under *Settings → Networking*.
+- The custom domain is attached to `caddy` (target port 8080); the DNS CNAME points to the target Railway shows for it. Railway handles TLS.
+- The production Maps key is restricted to `https://globingo.philip-leipold.dev/*`.
 
 ## Contributing
 
