@@ -62,7 +62,7 @@ export function GameMap(props: {
             location: event.latLng,
             radius: searchRadius(map.getZoom() ?? 2),
             preference: "nearest",
-            sources: ["google"],
+            sources: ["default"],
           });
           panorama.setPano(data.location!.pano);
           panorama.setPov({ heading: 0, pitch: 0 });
